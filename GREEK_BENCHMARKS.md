@@ -67,7 +67,7 @@ For B prefer 0-shot: 5-shot exemplars show direct answers, which invite the mode
 Every run writes to this layout — the collector, the score export and the status tool read nothing else:
 
 ```
-runs/eval/<model>/<group><suffix>/<sanitized model path>/
+runs/<root>/<model>/<group><suffix>/<sanitized model path>/        root = eval, or eval_think for think-on runs
     results_<timestamp>.json              # exactly one per folder
     samples_<task>_<timestamp>.jsonl      # one per task or subject (--log_samples)
 ```
@@ -78,6 +78,21 @@ runs/eval/<model>/<group><suffix>/<sanitized model path>/
 | `<group>` | a run name from the plan, unchanged. A new task needs a new line in the plan first | `mcq_fs5`, `gen_fs8b` |
 | `<suffix>` | the protocol variant; none = the group's own protocol as the plan defines it | `_raw`: a chat group run as raw completion (base models) · `_chat`: a letter group run with the chat template · `_closed`: the think-off control of a think-on run, only under `runs/eval_think/` (B groups: `_chat_closed`) |
 | `<sanitized model path>` | created by lm-eval from the `pretrained` string (`/` → `__`); do not create or rename it. It follows where the model sits, so it differs from machine to machine, and the tools never read its name. With plain lm-eval pass the absolute path without a trailing slash: another spelling of the same path makes another folder | `__path__to__models__mymodel_sft1` |
+
+Every setting that changes a score has its own folder, so two settings never share one:
+
+| setting | told apart by | example, for a model `m` and the 0-shot GreekMMLU letter task |
+|---|---|---|
+| which model, base or instruct | `<model>`: one registry key per model | `runs/eval/m_base/...`, `runs/eval/m_instruct/...` |
+| raw prompt or chat template | the name: `_chat` (letter lines with the template), `_raw` (chat lines without it) | `gen_mmlu_fs0` (raw), `gen_mmlu_fs0_chat` (template) |
+| think block closed or open | the root: `eval` = closed (or the model has none), `eval_think` = open; `_closed` = the closed control kept next to an open run | `eval/m/gen_mmlu_fs0_chat` (closed), `eval_think/m/gen_mmlu_fs0_chat` (open), `eval_think/m/gen_mmlu_fs0_chat_closed` |
+| shots, cap, tasks | the name (one plan line per combination: `_fs0`, `_fs5`, ...) | `gen_mmlu_fs0`, `gen_mmlu_fs5` |
+
+The plan refuses two lines with the same root and name. Editing a line in place does not get a new folder, so the
+driver checks every folder it would skip against the line: when the results there were made with other settings
+(another cap, item limit, shot count, template, think switch or task list), `--list` shows it as `STALE` and a run
+prints `[stale]` with the differences and leaves it alone. Delete the folder to redo it, or give the changed line a
+new name. Batch size and where the model sits are not settings.
 
 Rules:
 

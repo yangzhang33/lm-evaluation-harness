@@ -106,18 +106,22 @@ explains every field. `--groups <name> ...` narrows one call to the named lines;
 | does not fit on one GPU | `parallelize: true` in its registry entry: its layers are split across every visible GPU (restrict them with `CUDA_VISIBLE_DEVICES`); cannot be combined with `--dp` | ~1x: the cards work one after the other |
 
 In bf16 a model takes about 2 GB per billion parameters plus room for the batch: about 20B fits one 48 GB card,
-about 40B two. Larger models need quantization, which the driver does not support. The plan's batch sizes are set for
-a 4B model; give larger ones `mcq_batch: half` and lower the batch of a line that runs out of memory.
+about 40B two. Larger models need quantization, which the driver does not support.
+
+**Batch size.** The plan's sizes fit a 4B model. A model's `mcq_batch: half` halves them for the multiple-choice lines
+(`add_model` sets it above ~9 GiB of weights); `--batch_size N` (or `auto`) sets one size for every line of a call,
+over both. Batch size does not change the protocol and is not part of the output folder.
 
 ## Commands
 
 ```bash
-python -m greekeval.run_suite --list --models <key>                     # every line of the plan: done or todo
+python -m greekeval.run_suite --list --models <key>                     # every line of the plan: DONE, todo, skip or STALE
 python -m greekeval.run_suite --gpu 0 --models <key>                    # run them all; skips what is done
 python -m greekeval.run_suite --gpu 0 --models org/name                # a model not registered yet: added first
 python -m greekeval.add_model org/name --dry-run                        # only show the entry it would get
 python -m greekeval.run_suite --gpu 0 --models <key> --groups mcq_fs5 gen_fs8b   # only these lines
 python -m greekeval.run_suite --dp 2 --models <key> --groups gen_mmlu_fs0        # one run over both GPUs
+python -m greekeval.run_suite --gpu 0 --models <key> --batch_size 16             # one batch size for every line
 python -m greekeval.run_suite --gpu 0 --models <key> --limit 1 --runs runs/smoke # smoke test: 1 item per task, same layout under runs/smoke/ (refused into runs/)
 
 python -m greekeval.collect --csv runs/eval/summary.csv --md runs/eval/summary.md

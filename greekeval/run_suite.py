@@ -16,6 +16,7 @@ directory: see paths.py.
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import os
 import subprocess
@@ -35,12 +36,18 @@ def done(out_dir: str) -> bool:
     return any(f.startswith("results_") for _, _, fs in os.walk(out_dir) for f in fs) if os.path.isdir(out_dir) else False
 
 
+BATCH_OVERRIDE: str | None = None     # --batch_size: one size for every line, over the plan and the model's policy
+
+
 def resolve_batch(model: str, run: dict) -> str:
     """The plan's batch sizes fit a 4B model on a 48GB card; bigger models OOM at them on the long few-shot contexts of
     the multiple-choice forms (A and B). The registry's `mcq_batch` policy applies there: `half` halves the plan's
     size, `auto` hands sizing to lm-eval (`auto:4`, re-detected four times per run). `auto` is safe only when context
-    lengths are uniform: it sizes the batch on the contexts it sees first and then OOMs on the long tail. Batch size
-    does not change a likelihood score, only the time and memory to compute it."""
+    lengths are uniform: it sizes the batch on the contexts it sees first and then OOMs on the long tail. --batch_size
+    overrides both for every line. Batch size does not change a likelihood score, only the time and memory to compute
+    it; for generation it can flip a few near-tied tokens (bf16), not the protocol."""
+    if BATCH_OVERRIDE:
+        return "auto:4" if BATCH_OVERRIDE == "auto" else BATCH_OVERRIDE
     policy = MODELS[model].get("mcq_batch")
     if not policy or run["form"] not in ("A", "B"):
         return run["batch"]
@@ -110,6 +117,58 @@ def build_cmd(model: str, run: dict, out_dir: str, gpu: int, limit: int | None, 
     return cmd
 
 
+IGNORED_MODEL_ARGS = {"pretrained", "tokenizer", "revision", "parallelize"}   # where the model is, not how it is run
+
+
+def setting_diffs(out_dir: str, cmd: list[str], think_style: str | None = None) -> list[str]:
+    """How the results already in out_dir were made differently from `cmd`: tasks, shots, item cap, chat template,
+    multi-turn exemplars, model args (think switch, closing suffix, ...) and the generation settings each task ran
+    with (the effective ones, task defaults merged with the command line). Model location and batch size are not
+    settings. An empty list = the folder holds this very run. `think_style` is the registry's `think`: the
+    `enable_thinking` arg only counts for a template that has the switch; elsewhere the template ignores it."""
+    files = sorted(glob.glob(os.path.join(out_dir, "**", "results_*.json"), recursive=True))
+    if not files:
+        return []
+    with open(files[-1], encoding="utf-8") as fh:
+        r = json.load(fh)
+    cfg, out = r.get("config") or {}, []
+    arg = lambda flag: cmd[cmd.index(flag) + 1] if flag in cmd else None
+    have_tasks = set(r.get("results") or {}) | set(r.get("groups") or {})
+    missing = [t for t in arg("--tasks").split(",") if t not in have_tasks]
+    if missing:
+        out.append(f"tasks {','.join(missing)} not in the results")
+    shots = set((r.get("n-shot") or {}).values())
+    if shots and shots != {int(arg("--num_fewshot"))}:
+        out.append(f"shots {sorted(shots)} instead of {arg('--num_fewshot')}")
+    want_limit, have_limit = arg("--limit"), cfg.get("limit")
+    if (float(want_limit) if want_limit else None) != (float(have_limit) if have_limit is not None else None):
+        out.append(f"item cap {have_limit} instead of {want_limit}")
+    if bool(r.get("chat_template")) != ("--apply_chat_template" in cmd):
+        out.append("chat template " + ("applied" if r.get("chat_template") else "not applied") + " instead of the opposite")
+    if arg("--fewshot_as_multiturn") is not None and r.get("fewshot_as_multiturn") is not None \
+            and bool(r["fewshot_as_multiturn"]) != (arg("--fewshot_as_multiturn") == "true"):
+        out.append(f"fewshot_as_multiturn {r['fewshot_as_multiturn']} instead of {arg('--fewshot_as_multiturn')}")
+    have_m = cfg.get("model_args") if isinstance(cfg.get("model_args"), dict) else {}
+    want_m = json.loads(arg("--model_args"))
+    ignored = IGNORED_MODEL_ARGS | ({"enable_thinking"} if think_style != "enable_thinking" else set())
+    for k in sorted((set(have_m) | set(want_m)) - ignored):
+        if have_m.get(k) != want_m.get(k):
+            out.append(f"model arg {k}={have_m.get(k)!r} instead of {want_m.get(k)!r}")
+    want_g = json.loads(arg("--gen_kwargs")) if arg("--gen_kwargs") else {}
+    effective = {t: c["generation_kwargs"] for t, c in (r.get("configs") or {}).items()
+                 if isinstance(c, dict) and isinstance(c.get("generation_kwargs"), dict)}
+    if effective:                        # compare what each task actually ran with, not how it was spelled
+        for k, v in want_g.items():
+            wrong = sorted({repr(g.get(k)) for g in effective.values() if g.get(k) != v})
+            if wrong:
+                out.append(f"generation {k}={', '.join(wrong)} instead of {v!r}")
+    else:
+        have_g = cfg.get("gen_kwargs") if isinstance(cfg.get("gen_kwargs"), dict) else {}
+        if have_g != want_g:
+            out.append(f"gen_kwargs {have_g} instead of {want_g}")
+    return out
+
+
 def resolve_model_arg(arg: str) -> str:
     """A registry key as is; a model directory or Hub id (optionally key=..., ...@revision) becomes the key of its
     entry, which is added to the registry first if no entry points at that model yet."""
@@ -145,8 +204,13 @@ def main() -> None:
                     help="only the plan runs with these names (default: every line that is not commented out)")
     ap.add_argument("--runs", default="runs", help="folder that holds eval/ and eval_think/ (default: runs)")
     ap.add_argument("--limit", type=int, help="cap items per task, for smoke tests; needs a --runs other than runs")
+    ap.add_argument("--batch_size", metavar="N|auto",
+                    help="one batch size for every line, over the plan's sizes and the model's mcq_batch policy "
+                         "(the plan's sizes fit a 4B model on a 48 GB card)")
     ap.add_argument("--list", action="store_true", help="show the plan for these models and exit")
     args = ap.parse_args()
+    global BATCH_OVERRIDE
+    BATCH_OVERRIDE = args.batch_size
 
     if not args.models:
         raise SystemExit(f"the model registry ({REGISTRY}) lists no models: name one with --models <dir or org/name>")
@@ -181,8 +245,10 @@ def main() -> None:
             out_dir = os.path.join(runs_root, r["root"], m, r["name"])
             no_think = r["think"] == "on" and not MODELS[m].get("think")
             no_chat = r["template"] == "chat" and not MODELS[m].get("turn_end")     # the model has no chat template
+            stale = done(out_dir) and not (no_think or no_chat) and \
+                setting_diffs(out_dir, build_cmd(m, r, out_dir, args.gpu, args.limit, dp=args.dp), MODELS[m].get("think"))
             if args.list:
-                state = "skip" if no_think or no_chat else ("DONE" if done(out_dir) else "todo")
+                state = "skip" if no_think or no_chat else ("STALE" if stale else "DONE" if done(out_dir) else "todo")
                 print(f"{state}  {m:16s} {r['root']:10s} {r['name']:27s} {r['form']} fs={r['shots']:<2d} {r['template']:4s} "
                       f"think={r['think']:3s} bs={resolve_batch(m, r):6s} cap={str(r['max_gen_toks'] or '-'):5s} {r['tasks']}")
                 continue
@@ -191,6 +257,11 @@ def main() -> None:
                 continue
             if no_chat:
                 print(f"[skip] {m}/{r['root']}/{r['name']}: no `turn_end` in the registry (no chat template)", flush=True)
+                continue
+            if stale:     # the folder name is taken by a run made with other settings: never mix the two
+                print(f"[stale] {m}/{r['root']}/{r['name']} holds results made with other settings ({'; '.join(stale)}). "
+                      "Not re-run: delete the folder to redo it under the current plan, or give the changed line a new "
+                      "name", flush=True)
                 continue
             if done(out_dir):
                 print(f"[skip] {m}/{r['root']}/{r['name']} already has results", flush=True)
