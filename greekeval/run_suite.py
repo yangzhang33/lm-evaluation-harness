@@ -2,6 +2,7 @@
 
     python -m greekeval.run_suite --list --models <key>                        # what would run, what is done
     python -m greekeval.run_suite --gpu 0 --models <key> [<key> ...]           # run the plan
+    python -m greekeval.run_suite --gpu 0 --models org/name [key=/path/to/model]   # a model not in the registry yet
     python -m greekeval.run_suite --gpu 0 --models <key> --limit 1 --runs runs/smoke   # smoke test, 1 item per task
 
 What runs is decided by the plan file, config/plan.yaml next to this package: one line per run; comment out what
@@ -109,13 +110,36 @@ def build_cmd(model: str, run: dict, out_dir: str, gpu: int, limit: int | None, 
     return cmd
 
 
+def resolve_model_arg(arg: str) -> str:
+    """A registry key as is; a model directory or Hub id (optionally key=..., ...@revision) becomes the key of its
+    entry, which is added to the registry first if no entry points at that model yet."""
+    if arg in MODELS:
+        return arg
+    key, _, spec = arg.rpartition("=") if "=" in arg else ("", "", arg)
+    spec, _, revision = spec.partition("@") if is_hub_id(spec.partition("@")[0]) else (spec, "", "")
+    if not (is_hub_id(spec) or os.path.isdir(spec)):
+        raise SystemExit(f"{arg} is not a registry key ({', '.join(MODELS) or 'the registry is empty'}), "
+                         "a model directory or a Hub id")
+    from .add_model import find_entry, register
+    found = find_entry(MODELS, spec, revision or None)
+    if found and key and key != found:      # a second key would give the same model a second output folder
+        raise SystemExit(f"{spec} is already registered as {found}; use that key, or rename the entry in {REGISTRY}")
+    if found:
+        print(f"[reg ] {arg} is already registered as {found}", flush=True)
+        return found
+    return register(spec, key or None, revision or None, models=MODELS)[0]
+
+
 def main() -> None:
     # less fragmentation near the memory limit; PyTorch's own OOM message recommends it
     os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--gpu", type=int, default=0, help="the GPU for a model that fits on one (ignored for `parallelize` models)")
     ap.add_argument("--dp", type=int, default=1, help="data-parallel over GPUs 0..N-1 in one run (ignores --gpu)")
-    ap.add_argument("--models", nargs="+", default=list(MODELS), help="registry keys (default: every model)")
+    ap.add_argument("--models", nargs="+", default=list(MODELS), metavar="MODEL",
+                    help="registry keys (default: every model). A model that is not in the registry can be given by "
+                         "its directory or Hub id (org/name, org/name@revision), as is or as key=<model>: its entry "
+                         "is derived from its files and added to the registry first (see add_model)")
     ap.add_argument("--plan", default=os.path.join(CONFIG_DIR, "plan.yaml"), help="the plan file (default: config/plan.yaml)")
     ap.add_argument("--groups", nargs="+", metavar="NAME",
                     help="only the plan runs with these names (default: every line that is not commented out)")
@@ -125,7 +149,8 @@ def main() -> None:
     args = ap.parse_args()
 
     if not args.models:
-        raise SystemExit(f"the model registry ({REGISTRY}) lists no models: add one (see config/models.example.yaml)")
+        raise SystemExit(f"the model registry ({REGISTRY}) lists no models: name one with --models <dir or org/name>")
+    args.models = [resolve_model_arg(a) for a in args.models]
     plan = load_plan(proj(args.plan))
     if args.groups:
         unknown = sorted(set(args.groups) - {r["name"] for r in plan})

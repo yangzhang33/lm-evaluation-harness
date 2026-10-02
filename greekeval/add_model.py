@@ -5,6 +5,8 @@
     python -m greekeval.add_model /path/to/model --dry-run           # print the entry, write nothing
     python -m greekeval.add_model org/name [--revision R]           # a Hugging Face Hub id
 
+The driver does the same by itself when it is given a model instead of a key (`run_suite --models org/name`).
+
 The weights are not loaded: only the config, the tokenizer and its chat template are read. For a Hub id only those
 small files are downloaded (into the HF cache); the entry keeps the id, and the driver fetches the weights before the
 first run.
@@ -198,37 +200,44 @@ def entry_yaml(key: str, entry: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("path", help="local model directory, or a Hugging Face Hub id (org/name)")
-    ap.add_argument("--revision", help="Hub branch, tag or commit to pin (default: main)")
-    ap.add_argument("--key", help="registry key (default: from the folder name)")
-    ap.add_argument("--dry-run", action="store_true", help="print the entry, do not write it")
-    args = ap.parse_args()
-    repo = args.path if is_hub_id(args.path) else None
-    if repo:
-        path = local_path(repo, args.revision, download=True, allow_patterns=SMALL_FILES)
-    else:
-        path = os.path.abspath(args.path)               # abspath, not realpath: lm-eval names folders after it
-    if not os.path.isfile(os.path.join(path, "config.json")):
-        raise SystemExit(f"{path} is not a model directory (no config.json)")
-    key = args.key or default_key(repo or path)
-    existing = {}
-    if os.path.exists(REGISTRY):
-        existing = (yaml.safe_load(open(REGISTRY, encoding="utf-8")) or {}).get("models") or {}
-    if key in existing:
-        raise SystemExit(f"{key} is already in {REGISTRY}; pass another --key")
+def find_entry(models: dict, path: str, revision: str | None = None) -> str | None:
+    """The key of an entry that already points at this model (same Hub id and revision, or the same directory)."""
+    want = path if is_hub_id(path) else os.path.abspath(proj(path))
+    for key, m in models.items():
+        p = m.get("path", "")
+        have = p if is_hub_id(p) else os.path.abspath(proj(p))
+        if have == want and (m.get("revision") or None) == (revision or None):
+            return key
+    return None
 
-    entry, why, warn = build_entry(path, repo, args.revision)
-    block = entry_yaml(key, entry)
-    print(block)
+
+def register(spec: str, key: str | None = None, revision: str | None = None, dry_run: bool = False,
+             models: dict | None = None) -> tuple[str, dict]:
+    """Derive the entry for `spec` (a local model directory or a Hub id), print it with its evidence, and append it to
+    the registry unless `dry_run`. Returns (key, entry). `models` is the registry as loaded (to update in place)."""
+    repo = spec if is_hub_id(spec) else None
+    if repo:
+        path = local_path(repo, revision, download=True, allow_patterns=SMALL_FILES)
+    else:
+        path = os.path.abspath(spec)                    # abspath, not realpath: lm-eval names folders after it
+    if not os.path.isfile(os.path.join(path, "config.json")):
+        raise SystemExit(f"{spec} is not a model directory (no config.json) and not a Hub id")
+    key = key or default_key(repo or path)
+    existing = models if models is not None else (
+        ((yaml.safe_load(open(REGISTRY, encoding="utf-8")) or {}).get("models") or {}) if os.path.exists(REGISTRY) else {})
+    if key in existing:
+        raise SystemExit(f"{key} is already in {REGISTRY} for another model; choose another key (`--key`, or "
+                         f"`--models <key>=<model>` in the driver)")
+
+    entry, why, warn = build_entry(path, repo, revision)
+    print(f"[new ] registry entry for {spec}:\n" + entry_yaml(key, entry))
     for w in why:
         print(f"  # {w}")
     for w in warn:
         print(f"  WARNING: {w}")
-    print("  To do by hand if needed: `judge: false` for a base model that does not follow its template.")
-    if args.dry_run:
-        return
+    print("  To do by hand if needed: `judge: false` for a base model that does not follow its template.", flush=True)
+    if dry_run:
+        return key, entry
 
     if not os.path.exists(REGISTRY):
         os.makedirs(os.path.dirname(REGISTRY), exist_ok=True)
@@ -238,13 +247,25 @@ def main() -> None:
     text = open(REGISTRY, encoding="utf-8").read()
     head = re.search(r"(?m)^models:[ \t]*(#.*)?$", text)
     if not head or re.search(r"(?m)^[^\s#][^:\n]*:", text[head.end():]):    # appending works only into the last mapping
-        print(f"\n{REGISTRY} does not end with its `models:` mapping; add the entry above by hand.")
-        return
+        raise SystemExit(f"{REGISTRY} does not end with its `models:` mapping; add the entry above by hand")
     with open(REGISTRY, "a", encoding="utf-8") as fh:
-        fh.write(("" if text.endswith("\n") else "\n") + block)
+        fh.write(("" if text.endswith("\n") else "\n") + entry_yaml(key, entry))
     got = (yaml.safe_load(open(REGISTRY, encoding="utf-8")) or {}).get("models", {}).get(key)
     assert got == entry, f"the registry did not read back the entry: {got}"
-    print(f"\nadded {key} to {REGISTRY}")
+    print(f"  added {key} to {REGISTRY}", flush=True)
+    if models is not None:
+        models[key] = entry
+    return key, entry
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("path", help="local model directory, or a Hugging Face Hub id (org/name)")
+    ap.add_argument("--revision", help="Hub branch, tag or commit to pin (default: main)")
+    ap.add_argument("--key", help="registry key (default: from the folder name)")
+    ap.add_argument("--dry-run", action="store_true", help="print the entry, do not write it")
+    args = ap.parse_args()
+    register(args.path, args.key, args.revision, args.dry_run)
 
 
 if __name__ == "__main__":

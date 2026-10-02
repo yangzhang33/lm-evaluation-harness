@@ -29,11 +29,10 @@ import yaml
 
 from .paths import REGISTRY
 
-if not os.path.exists(REGISTRY):
-    raise SystemExit(f"no model registry at {REGISTRY}: copy config/models.example.yaml to config/models.yaml and "
-                     "list your models, or point $GREEKEVAL_MODELS at your own file")
-with open(REGISTRY, encoding="utf-8") as _fh:
-    _cfg = yaml.safe_load(_fh) or {}
+_cfg = {}
+if os.path.exists(REGISTRY):           # missing = empty: the driver creates it when it is given a model to add
+    with open(REGISTRY, encoding="utf-8") as _fh:
+        _cfg = yaml.safe_load(_fh) or {}
 
 MODELS: dict[str, dict] = _cfg.get("models") or {}
 JUDGE_BASELINE: str | None = _cfg.get("judge_baseline")

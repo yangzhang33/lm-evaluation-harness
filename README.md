@@ -53,7 +53,10 @@ A model's `path` is a local directory, or a Hugging Face Hub id (`org/name`, wit
 without it the Hub's `main` is taken, which can move). A Hub model is downloaded into the HF cache (`$HF_HOME`) once,
 before its first run; gated models need their terms accepted and `hf auth login` (or `HF_TOKEN`).
 
-`python -m greekeval.add_model <model dir or Hub id> [--key <key>]` writes the entry for a new model: it reads the config, the
+A new model needs no entry written by hand: give the driver the model instead of a key, and it adds the entry
+before the first run (`--models org/name`, `--models org/name@revision`, `--models /path/to/model`, or
+`--models mykey=<model>` to choose the key; a model that already has an entry is recognised and its key reused).
+`python -m greekeval.add_model <model dir or Hub id> [--key <key>] [--dry-run]` does the same step on its own: it reads the config, the
 tokenizer and the chat template (no weights, no download), prints every field with the evidence it came from, and
 appends the entry to `config/models.yaml`. Check the key, and set `judge: false` for a base model that turns out not to
 follow its template. To write an entry by hand, start from `config/models.example.yaml`, which documents the
@@ -89,6 +92,7 @@ a 4B model; give larger ones `mcq_batch: half` and lower the batch of a line tha
 ```bash
 python -m greekeval.run_suite --list --models <key>                     # every line of the plan: done or todo
 python -m greekeval.run_suite --gpu 0 --models <key>                    # run them all; skips what is done
+python -m greekeval.run_suite --gpu 0 --models org/name                # a model not registered yet: added first
 python -m greekeval.run_suite --gpu 0 --models <key> --groups mcq_fs5 gen_fs8b   # only these lines
 python -m greekeval.run_suite --dp 2 --models <key> --groups gen_mmlu_fs0        # one run over both GPUs
 python -m greekeval.run_suite --gpu 0 --models <key> --limit 1 --runs runs/smoke # smoke test: 1 item per task, same layout under runs/smoke/
