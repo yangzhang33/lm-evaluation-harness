@@ -13,10 +13,11 @@
 #   shots         few-shot exemplars (lm-eval --num_fewshot)
 #   batch         batch size for a 4B model on a 48 GB card; for A and B the model's `mcq_batch` policy applies on top
 #   tasks         lm-eval task names, comma-separated, in quotes
-#   template      none = raw prompt (default for A and B), chat = the model's chat template (default for C and D).
-#                 With chat the generation stops at the model's turn-end token.
-#   think         on = the think block is left open so the model reasons first (chat only; a model whose registry entry
-#                 has no `think` field is skipped). Default: the block is closed and empty.
+#   template      chat = the model's own chat template, and the generation stops at its turn-end token. Written on
+#                 every line that uses it; a line without it (or with `none`) is a raw prompt.
+#   think         on = the think block is left open so the model reasons first. The block is part of the chat
+#                 template, so `think: on` always comes with `template: chat`; a model whose registry entry has no
+#                 `think` field is skipped. Without it the block is closed and empty.
 #   max_gen_toks  generation cap. Set it whenever the answer can be long; lm-eval's default is 256.
 #   root          eval (default) or eval_think. Every think-on run goes to eval_think, with its think-off control
 #                 (`_closed`) next to it: the two share the run name and only the root tells them apart.
@@ -54,15 +55,15 @@ runs:
   - {name: gen_mmlu_en_fs5_chat,  form: B, shots: 5,  batch: 8, template: chat, tasks: "mmlu_generative"}
 
   # ---- C and D. Open-ended and reasoning, chat template, think block closed. --------------------------------------
-  - {name: gen_fs0,               form: C, shots: 0,  batch: 8, tasks: "ilspgreekifeval,ifeval"}
-  - {name: gen_civics,            form: C, shots: 0,  batch: 8, max_gen_toks: 100, tasks: "ilspgreekcivicsqa"}
-  - {name: gen_trans,             form: C, shots: 0,  batch: 8, tasks: "ilspgreekflores_en_el,ilspgreekflores_el_en,ilspgreektruthfulqa_gen"}
-  - {name: gen_fs8b,              form: D, shots: 8,  batch: 8, max_gen_toks: 2048, tasks: "ilspgreekmgsm"}
+  - {name: gen_fs0,               form: C, shots: 0,  batch: 8, template: chat, tasks: "ilspgreekifeval,ifeval"}
+  - {name: gen_civics,            form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 100, tasks: "ilspgreekcivicsqa"}
+  - {name: gen_trans,             form: C, shots: 0,  batch: 8, template: chat, tasks: "ilspgreekflores_en_el,ilspgreekflores_el_en,ilspgreektruthfulqa_gen"}
+  - {name: gen_fs8b,              form: D, shots: 8,  batch: 8, template: chat, max_gen_toks: 2048, tasks: "ilspgreekmgsm"}
   # gen_mmlupro: 12,032 machine-translated items at up to 2,048 new tokens each; it dominates a campaign.
-  # - {name: gen_mmlupro,           form: D, shots: 0,  batch: 8, tasks: "ilspgreekmmlupro"}
+  # - {name: gen_mmlupro,           form: D, shots: 0,  batch: 8, template: chat, tasks: "ilspgreekmmlupro"}
   # gen_fs8 is gen_fs8b at lm-eval's default 256-token cap, which cuts Greek chain-of-thought answers off. Retired;
   # listed only so that old results can be read.
-  # - {name: gen_fs8,             form: D, shots: 8,  batch: 8, tasks: "ilspgreekmgsm"}
+  # - {name: gen_fs8,             form: D, shots: 8,  batch: 8, template: chat, tasks: "ilspgreekmgsm"}
 
   # ---- C and D as raw completion: for a base model that cannot follow its chat template. Task stop rules apply. ---
   - {name: gen_fs0_raw,           form: C, shots: 0,  batch: 8, template: none, tasks: "ilspgreekifeval,ifeval"}
@@ -76,11 +77,11 @@ runs:
   # 3,072 tokens hold the reasoning and the answer; lm-eval strips the reasoning before scoring. When the block never
   # closes, the reasoning itself is scored. For B prefer 0-shot: exemplars show direct answers, which invite the
   # model to skip thinking.
-  - {name: gen_fs0,               form: C, shots: 0,  batch: 8, root: eval_think, think: on, max_gen_toks: 3072, tasks: "ilspgreekifeval,ifeval"}
-  # - {name: gen_civics,            form: C, shots: 0,  batch: 8, root: eval_think, think: on, max_gen_toks: 3072, tasks: "ilspgreekcivicsqa"}
-  # - {name: gen_trans,             form: C, shots: 0,  batch: 8, root: eval_think, think: on, max_gen_toks: 3072, tasks: "ilspgreekflores_en_el,ilspgreekflores_el_en,ilspgreektruthfulqa_gen"}
-  - {name: gen_fs8b,              form: D, shots: 8,  batch: 8, root: eval_think, think: on, max_gen_toks: 3072, tasks: "ilspgreekmgsm"}
-  # - {name: gen_mmlupro,           form: D, shots: 0,  batch: 8, root: eval_think, think: on, max_gen_toks: 3072, tasks: "ilspgreekmmlupro"}
+  - {name: gen_fs0,               form: C, shots: 0,  batch: 8, template: chat, root: eval_think, think: on, max_gen_toks: 3072, tasks: "ilspgreekifeval,ifeval"}
+  # - {name: gen_civics,            form: C, shots: 0,  batch: 8, template: chat, root: eval_think, think: on, max_gen_toks: 3072, tasks: "ilspgreekcivicsqa"}
+  # - {name: gen_trans,             form: C, shots: 0,  batch: 8, template: chat, root: eval_think, think: on, max_gen_toks: 3072, tasks: "ilspgreekflores_en_el,ilspgreekflores_el_en,ilspgreektruthfulqa_gen"}
+  - {name: gen_fs8b,              form: D, shots: 8,  batch: 8, template: chat, root: eval_think, think: on, max_gen_toks: 3072, tasks: "ilspgreekmgsm"}
+  # - {name: gen_mmlupro,           form: D, shots: 0,  batch: 8, template: chat, root: eval_think, think: on, max_gen_toks: 3072, tasks: "ilspgreekmmlupro"}
   - {name: gen_mmlu_fs0_chat,     form: B, shots: 0,  batch: 8, root: eval_think, template: chat, think: on, max_gen_toks: 3072, tasks: "greekmmlu_gen_boxed"}
   # - {name: gen_mmlu_fs5_chat,     form: B, shots: 5,  batch: 8, root: eval_think, template: chat, think: on, max_gen_toks: 3072, tasks: "greekmmlu_gen"}
   # - {name: gen_ilsp_fs5_chat,     form: B, shots: 5,  batch: 8, root: eval_think, template: chat, think: on, max_gen_toks: 3072, tasks: "ilspgreekmmlu_gen"}
@@ -89,7 +90,7 @@ runs:
 
   # ---- Think-off controls of the B think-on runs, next to them under eval_think. C and D need none: their think-off
   # run is the campaign run under eval. -----------------------------------------------------------------------------
-  - {name: gen_mmlu_fs0_chat_closed,    form: B, shots: 0, batch: 8, root: eval_think, template: chat, max_gen_toks: 1024, tasks: "greekmmlu_gen_boxed"}
+  # - {name: gen_mmlu_fs0_chat_closed,    form: B, shots: 0, batch: 8, root: eval_think, template: chat, max_gen_toks: 1024, tasks: "greekmmlu_gen_boxed"}
   # - {name: gen_mmlu_fs5_chat_closed,    form: B, shots: 5, batch: 8, root: eval_think, template: chat, tasks: "greekmmlu_gen"}
   # - {name: gen_ilsp_fs5_chat_closed,    form: B, shots: 5, batch: 8, root: eval_think, template: chat, tasks: "ilspgreekmmlu_gen"}
   # - {name: gen_bele_fs5_chat_closed,    form: B, shots: 5, batch: 8, root: eval_think, template: chat, tasks: "belebele_ell_Grek_gen"}

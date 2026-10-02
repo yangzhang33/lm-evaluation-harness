@@ -53,7 +53,7 @@ def load_plan(path: str) -> list[dict]:
         form = str(r["form"]).upper()
         if form not in FORMS:
             raise SystemExit(f"{where}: form must be one of {FORMS}, got {r['form']!r}")
-        template = str(r.get("template") or ("none" if form in ("A", "B") else "chat")).lower()
+        template = str(r.get("template") or "none").lower()     # no hidden default: a chat line says so
         if template not in ("none", "chat"):
             raise SystemExit(f"{where}: template must be none or chat, got {r['template']!r}")
         think = r.get("think", "off")                       # YAML reads a bare `on` as True
