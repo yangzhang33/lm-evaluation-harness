@@ -21,7 +21,7 @@ import subprocess
 import sys
 import time
 
-from .models import MODELS
+from .models import MODELS, REGISTRY
 from .paths import CONFIG_DIR, HARNESS, proj
 from .plan import load_plan
 
@@ -122,6 +122,8 @@ def main() -> None:
     ap.add_argument("--list", action="store_true", help="show the plan for these models and exit")
     args = ap.parse_args()
 
+    if not args.models:
+        raise SystemExit(f"the model registry ({REGISTRY}) lists no models: add one (see config/models.example.yaml)")
     plan = load_plan(proj(args.plan))
     if args.groups:
         unknown = sorted(set(args.groups) - {r["name"] for r in plan})

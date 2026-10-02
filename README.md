@@ -53,10 +53,6 @@ fields: local path, turn-end token, how the think block is closed, batch policy,
 your `project_root` (see "Paths"). The key of a model is
 what you pass to `--models` and the name of its output folder; table columns follow the order of the file.
 
-A model too large for one GPU gets `parallelize: true` in its entry: the driver then splits it across every visible
-GPU instead of placing it on `--gpu` (restrict the GPUs with `CUDA_VISIBLE_DEVICES`; it cannot be combined with
-`--dp`).
-
 On another machine keep the keys and change only the paths: the key is what makes results from two machines land in
 the same folder and the same table column. A machine-local copy of the registry is selected with `$GREEKEVAL_MODELS`.
 
@@ -67,6 +63,18 @@ knows (log-likelihood MCQ, letter-writing MCQ, open-ended, reasoning; raw prompt
 or open), one line each, with its tasks, shots, cap and output folder. Comment out the lines you do not want; the
 driver runs the rest for the models you name and skips a run whose folder already has results. The file's header
 explains every field. `--groups <name> ...` narrows one call to the named lines; `--plan <file>` reads another file.
+
+## GPUs
+
+| the model | how to run it | speed |
+|---|---|---|
+| fits on one GPU | `--gpu N`: one card | 1x |
+| fits on one GPU, several free | `--dp 2`: a full copy on each of GPUs 0 and 1, the items split between them; one results file as usual | ~2x |
+| does not fit on one GPU | `parallelize: true` in its registry entry: its layers are split across every visible GPU (restrict them with `CUDA_VISIBLE_DEVICES`); cannot be combined with `--dp` | ~1x: the cards work one after the other |
+
+In bf16 a model takes about 2 GB per billion parameters plus room for the batch: about 20B fits one 48 GB card,
+about 40B two. Larger models need quantization, which the driver does not support. The plan's batch sizes are set for
+a 4B model; give larger ones `mcq_batch: half` and lower the batch of a line that runs out of memory.
 
 ## Commands
 
