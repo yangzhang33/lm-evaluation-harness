@@ -1,6 +1,9 @@
-# Example model registry. `python -m greekeval.add_model <model dir>` writes an entry like the ones below for you. Copy it to models.yaml next to this file (git-ignored: it holds local paths), or point
-# $GREEKEVAL_MODELS at your copy, and list your own models. The key is what you pass to --models and the name of the output folder; the
-# columns of every score table follow the order of this file.
+# Example model registry: every field, and three example entries. The real one is models.yaml next to this file
+# (git-ignored: it holds local paths), or the file named by $GREEKEVAL_MODELS.
+#
+# You rarely write an entry by hand: `run_suite --models <dir or org/name>` (or `python -m greekeval.add_model ...`)
+# derives a new model's entry from its files and appends it to models.yaml. The key is what --models takes and the
+# name of the model's output folder; the columns of every score table follow the order of the file.
 #
 # Fields
 #   path               local model directory (a relative path is taken from the project root), or a Hugging Face
