@@ -55,6 +55,10 @@ def build_cmd(model: str, run: dict, out_dir: str, gpu: int, limit: int | None, 
         margs["trust_remote_code"] = True
     if m.get("tokenizer"):
         margs["tokenizer"] = os.path.abspath(proj(m["tokenizer"]))
+    if m.get("parallelize"):
+        # a model too large for one card: lm-eval splits its layers across every visible GPU (accelerate device_map
+        # "auto") and runs one process. Restrict the GPUs with CUDA_VISIBLE_DEVICES.
+        margs["parallelize"] = True
     if chat:
         # Think off (the default): the generation prompt carries an empty, CLOSED think block, the prefix a
         # non-thinking fine-tune is trained with. Two template styles, named by the registry's `think` field:
@@ -79,7 +83,7 @@ def build_cmd(model: str, run: dict, out_dir: str, gpu: int, limit: int | None, 
          "-m", "lm_eval"]
     cmd = launcher + ["--model", "hf", "--model_args", json.dumps(margs), "--tasks", run["tasks"],
            "--num_fewshot", str(run["shots"]), "--batch_size", resolve_batch(model, run)] + \
-          (["--device", f"cuda:{gpu}"] if dp == 1 else []) + \
+          (["--device", f"cuda:{gpu}"] if dp == 1 and not m.get("parallelize") else []) + \
           ["--output_path", os.path.abspath(out_dir), "--log_samples", "--seed", "1234"]
     if chat:
         cmd.append("--apply_chat_template")
@@ -107,7 +111,7 @@ def main() -> None:
     # less fragmentation near the memory limit; PyTorch's own OOM message recommends it
     os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--gpu", type=int, default=0)
+    ap.add_argument("--gpu", type=int, default=0, help="the GPU for a model that fits on one (ignored for `parallelize` models)")
     ap.add_argument("--dp", type=int, default=1, help="data-parallel over GPUs 0..N-1 in one run (ignores --gpu)")
     ap.add_argument("--models", nargs="+", default=list(MODELS), help="registry keys (default: every model)")
     ap.add_argument("--plan", default=os.path.join(CONFIG_DIR, "plan.yaml"), help="the plan file (default: config/plan.yaml)")
@@ -131,6 +135,9 @@ def main() -> None:
     for key in args.models:
         if key not in MODELS:
             raise SystemExit(f"model {key} is not in the registry ({', '.join(MODELS)})")
+        if MODELS[key].get("parallelize") and args.dp > 1:
+            # each data-parallel rank would load its own split copy of the model: it needs dp x the GPUs
+            raise SystemExit(f"model {key} is split across GPUs (`parallelize`); run it without --dp")
         if not args.list and not os.path.isdir(proj(MODELS[key]["path"])):  # fail fast if a model is not on local disk
             raise SystemExit(f"model {key} is not a local directory: {proj(MODELS[key]['path'])}")
 

@@ -53,6 +53,10 @@ fields: local path, turn-end token, how the think block is closed, batch policy,
 your `project_root` (see "Paths"). The key of a model is
 what you pass to `--models` and the name of its output folder; table columns follow the order of the file.
 
+A model too large for one GPU gets `parallelize: true` in its entry: the driver then splits it across every visible
+GPU instead of placing it on `--gpu` (restrict the GPUs with `CUDA_VISIBLE_DEVICES`; it cannot be combined with
+`--dp`).
+
 On another machine keep the keys and change only the paths: the key is what makes results from two machines land in
 the same folder and the same table column. A machine-local copy of the registry is selected with `$GREEKEVAL_MODELS`.
 

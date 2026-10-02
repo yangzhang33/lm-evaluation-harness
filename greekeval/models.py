@@ -11,6 +11,7 @@ Fields of one model:
   trust_remote_code  passed to lm-eval / transformers
   mcq_batch          "half" = run the likelihood and letter groups at half the group's batch size
   tokenizer          load the tokenizer from this directory instead of `path`
+  parallelize        true = the model is too large for one GPU: split it across every visible GPU
   judge_max_new      new-token budget of the judge generator (default 1024)
   judge              false = the judge generator refuses this model
 Top level: `project_root`, where models/, runs/, data/ and reports/ live (default: the toolkit folder), and

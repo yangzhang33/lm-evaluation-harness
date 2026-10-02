@@ -11,6 +11,10 @@
 #   mcq_batch          half = run the likelihood and letter groups at half the group's batch size
 #                      (the group sizes fit a 4B model on a 48 GB card)
 #   tokenizer          load the tokenizer from this directory instead of `path`
+#   parallelize        true = the model does not fit on one GPU: its layers are split across every visible GPU and
+#                      one process runs them (restrict the GPUs with CUDA_VISIBLE_DEVICES). In bf16 a model needs
+#                      about 2 GB per billion parameters plus room for the batch: ~20B fits one 48 GB card, ~40B two.
+#                      Cannot be combined with --dp. A split model runs at the speed of one card, not two.
 #   judge_max_new      new-token budget of the judge generator (default 1024); raise it for tokenizers that
 #                      spend more tokens per Greek character, so every model may write the same amount of text
 #   judge              false = the judge generator refuses this model (it cannot follow its chat template)
