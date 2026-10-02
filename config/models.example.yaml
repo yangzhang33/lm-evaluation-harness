@@ -1,12 +1,14 @@
-# Example model registry. Copy it to models.yaml next to this file (git-ignored: it holds local paths), or point
+# Example model registry. `python -m greekeval.add_model <model dir>` writes an entry like the ones below for you. Copy it to models.yaml next to this file (git-ignored: it holds local paths), or point
 # $GREEKEVAL_MODELS at your copy, and list your own models. The key is what you pass to --models and the name of the output folder; the
 # columns of every score table follow the order of this file.
 #
 # Fields
 #   path               local model directory; a relative path is taken from the project root   (required)
-#   turn_end           the chat template's end-of-turn token, used as the generation stop       (required)
+#   turn_end           the chat template's end-of-turn token, used as the generation stop. Leave it out for a model
+#                      without a chat template: the driver then skips the plan's chat lines
 #   think              how the think block is closed when the template opens one:
 #                      enable_thinking = the template has a switch; suffix = a closing tag is appended
+#   think_end          the closing think tag, when it is not the style's usual one (</think>; </ifm|think> for suffix)
 #   trust_remote_code  passed to lm-eval / transformers
 #   mcq_batch          half = run the likelihood and letter groups at half the group's batch size
 #                      (the group sizes fit a 4B model on a 48 GB card)

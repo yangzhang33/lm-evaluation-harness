@@ -48,7 +48,10 @@ afterwards run everything with `HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1`. Every m
 
 All configuration lives in `config/`, inside this folder. The models are listed in `config/models.yaml`, which is
 git-ignored: it holds local paths, so it never leaves your machine (or use any file named by `$GREEKEVAL_MODELS`).
-Start from `config/models.example.yaml`, which documents the
+`python -m greekeval.add_model <model dir> [--key <key>]` writes the entry for a new model: it reads the config, the
+tokenizer and the chat template (no weights, no download), prints every field with the evidence it came from, and
+appends the entry to `config/models.yaml`. Check the key, and set `judge: false` for a base model that turns out not to
+follow its template. To write an entry by hand, start from `config/models.example.yaml`, which documents the
 fields: local path, turn-end token, how the think block is closed, batch policy, judge budget. The same file names
 your `project_root` (see "Paths"). The key of a model is
 what you pass to `--models` and the name of its output folder; table columns follow the order of the file.

@@ -66,15 +66,16 @@ def build_cmd(model: str, run: dict, out_dir: str, gpu: int, limit: int | None, 
         #   suffix (K2):            the template always opens the block, so the closing tag is appended verbatim.
         # Think on: the block is left OPEN so the model reasons first, and lm-eval strips everything up to
         # think_end_token before scoring. A model without a `think` field has no block to open or close.
+        close = m.get("think_end") or THINK_END.get(m.get("think"))     # the registry may name another closing tag
         if m.get("think") == "enable_thinking":
             margs["enable_thinking"] = think
             if think:
-                margs["think_end_token"] = THINK_END["enable_thinking"]
+                margs["think_end_token"] = close
         elif m.get("think") == "suffix":
             if think:
-                margs["think_end_token"] = THINK_END["suffix"]
+                margs["think_end_token"] = close
             else:
-                margs["chat_template_suffix"] = THINK_END["suffix"]
+                margs["chat_template_suffix"] = close
     # --dp N: one lm-eval run data-parallel over GPUs 0..N-1 (accelerate splits the docs across ranks and rank 0 writes
     # a single results file and the gathered samples), so the output folder is the same as a one-GPU run
     launcher = [sys.executable, "-m", "lm_eval"] if dp == 1 else \
@@ -147,13 +148,17 @@ def main() -> None:
         for r in plan:
             out_dir = os.path.join(runs_root, r["root"], m, r["name"])
             no_think = r["think"] == "on" and not MODELS[m].get("think")
+            no_chat = r["template"] == "chat" and not MODELS[m].get("turn_end")     # the model has no chat template
             if args.list:
-                state = "skip" if no_think else ("DONE" if done(out_dir) else "todo")
+                state = "skip" if no_think or no_chat else ("DONE" if done(out_dir) else "todo")
                 print(f"{state}  {m:16s} {r['root']:10s} {r['name']:27s} {r['form']} fs={r['shots']:<2d} {r['template']:4s} "
                       f"think={r['think']:3s} bs={resolve_batch(m, r):6s} cap={str(r['max_gen_toks'] or '-'):5s} {r['tasks']}")
                 continue
             if no_think:
                 print(f"[skip] {m}/{r['root']}/{r['name']}: the model has no think mode", flush=True)
+                continue
+            if no_chat:
+                print(f"[skip] {m}/{r['root']}/{r['name']}: no `turn_end` in the registry (no chat template)", flush=True)
                 continue
             if done(out_dir):
                 print(f"[skip] {m}/{r['root']}/{r['name']} already has results", flush=True)

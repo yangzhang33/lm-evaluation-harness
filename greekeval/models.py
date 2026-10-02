@@ -6,8 +6,10 @@ The columns of every score table follow the order of the file.
 
 Fields of one model:
   path               local model directory; a relative path is taken from the project root (see paths.proj)
-  turn_end           the chat template's end-of-turn token, used as the generation stop
+  turn_end           the chat template's end-of-turn token, used as the generation stop; absent = no chat template,
+                     the plan's chat lines are skipped
   think              how the think block is closed: "enable_thinking" (template switch) or "suffix" (closing tag appended)
+  think_end          the closing think tag, when it is not "</think>" (enable_thinking) or "</ifm|think>" (suffix)
   trust_remote_code  passed to lm-eval / transformers
   mcq_batch          "half" = run the likelihood and letter groups at half the group's batch size
   tokenizer          load the tokenizer from this directory instead of `path`
