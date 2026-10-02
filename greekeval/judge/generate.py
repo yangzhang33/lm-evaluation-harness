@@ -27,6 +27,7 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from ..log import get_logger
+from ..hub import local_path
 from ..models import MODELS
 from ..paths import proj
 from ..templates import TemplateSpec, prepare_messages
@@ -40,11 +41,13 @@ K2_CLOSE = "</ifm|think>"   # the closing tag of `think: suffix` templates
 def load(model_key: str, gpu: int):
     m = MODELS[model_key]
     trc = bool(m.get("trust_remote_code"))
-    tok = AutoTokenizer.from_pretrained(proj(m.get("tokenizer") or m["path"]), trust_remote_code=trc)
+    tok = AutoTokenizer.from_pretrained(local_path(m.get("tokenizer") or m["path"], m.get("revision"), download=True),
+                                        trust_remote_code=trc)
     tok.padding_side = "left"
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
-    model = AutoModelForCausalLM.from_pretrained(proj(m["path"]), dtype=torch.bfloat16, device_map=f"cuda:{gpu}",
+    model = AutoModelForCausalLM.from_pretrained(local_path(m["path"], m.get("revision"), download=True),
+                                                 dtype=torch.bfloat16, device_map=f"cuda:{gpu}",
                                                  trust_remote_code=trc).eval()
     spec = TemplateSpec(assistant_start="", turn_end=m["turn_end"], add_reasoning_field=(m.get("think") == "suffix"))
     return tok, model, spec, m
@@ -136,8 +139,7 @@ def main() -> None:
         if MODELS[key].get("judge") is False:
             raise SystemExit(f"{key} is marked `judge: false` in the registry: its template output is an artifact, "
                              "not an answer")
-        if not os.path.isdir(proj(MODELS[key]["path"])):
-            raise SystemExit(f"{key} is not a local directory: {MODELS[key]['path']}")
+        local_path(MODELS[key]["path"], MODELS[key].get("revision"), download=True)   # fail fast, download once
     for key in args.models:
         tok, model, spec, m = load(key, args.gpu)
         for s in args.sets:

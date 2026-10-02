@@ -3,7 +3,9 @@
 # columns of every score table follow the order of this file.
 #
 # Fields
-#   path               local model directory; a relative path is taken from the project root   (required)
+#   path               local model directory (a relative path is taken from the project root), or a Hugging Face
+#                      Hub id such as org/name, downloaded into the HF cache before the first run   (required)
+#   revision           with a Hub id: the branch, tag or commit to use (default: main, which can move)
 #   turn_end           the chat template's end-of-turn token, used as the generation stop. Leave it out for a model
 #                      without a chat template: the driver then skips the plan's chat lines
 #   think              how the think block is closed when the template opens one:
@@ -37,6 +39,7 @@ models:
     turn_end: "<|im_end|>"
     think: enable_thinking
   my_instruct:
-    path: /path/to/instruct-model
+    path: some-org/some-instruct-model     # a Hub id
+    revision: main
     turn_end: "<|eot_id|>"
     mcq_batch: half

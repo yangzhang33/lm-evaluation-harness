@@ -5,7 +5,9 @@ model names never leave the machine), or the file named by $GREEKEVAL_MODELS. St
 The columns of every score table follow the order of the file.
 
 Fields of one model:
-  path               local model directory; a relative path is taken from the project root (see paths.proj)
+  path               local model directory (a relative path is taken from the project root, see paths.proj), or a
+                     Hugging Face Hub id `org/name`, downloaded into the HF cache before the first run (see hub.py)
+  revision           with a Hub id: the branch, tag or commit to use (default: main)
   turn_end           the chat template's end-of-turn token, used as the generation stop; absent = no chat template,
                      the plan's chat lines are skipped
   think              how the think block is closed: "enable_thinking" (template switch) or "suffix" (closing tag appended)

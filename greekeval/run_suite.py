@@ -21,6 +21,7 @@ import subprocess
 import sys
 import time
 
+from .hub import is_hub_id, local_path
 from .models import MODELS, REGISTRY
 from .paths import CONFIG_DIR, HARNESS, proj
 from .plan import load_plan
@@ -48,13 +49,13 @@ def resolve_batch(model: str, run: dict) -> str:
 def build_cmd(model: str, run: dict, out_dir: str, gpu: int, limit: int | None, dp: int = 1) -> list[str]:
     m = MODELS[model]
     chat, think = run["template"] == "chat", run["think"] == "on"
-    margs = {"pretrained": os.path.abspath(proj(m["path"])), "dtype": "bfloat16"}
+    margs = {"pretrained": local_path(m["path"], m.get("revision")), "dtype": "bfloat16"}
     if m.get("revision"):
         margs["revision"] = m["revision"]
     if m.get("trust_remote_code"):
         margs["trust_remote_code"] = True
     if m.get("tokenizer"):
-        margs["tokenizer"] = os.path.abspath(proj(m["tokenizer"]))
+        margs["tokenizer"] = local_path(m["tokenizer"], m.get("revision"))
     if m.get("parallelize"):
         # a model too large for one card: lm-eval splits its layers across every visible GPU (accelerate device_map
         # "auto") and runs one process. Restrict the GPUs with CUDA_VISIBLE_DEVICES.
@@ -141,8 +142,14 @@ def main() -> None:
         if MODELS[key].get("parallelize") and args.dp > 1:
             # each data-parallel rank would load its own split copy of the model: it needs dp x the GPUs
             raise SystemExit(f"model {key} is split across GPUs (`parallelize`); run it without --dp")
-        if not args.list and not os.path.isdir(proj(MODELS[key]["path"])):  # fail fast if a model is not on local disk
-            raise SystemExit(f"model {key} is not a local directory: {proj(MODELS[key]['path'])}")
+        if args.list:
+            continue
+        for field in ("path", "tokenizer"):         # fail fast: every model on local disk before the first run
+            p = MODELS[key].get(field)
+            if p and is_hub_id(p):
+                print(f"[hub ] {key}: {p} -> {local_path(p, MODELS[key].get('revision'), download=True)}", flush=True)
+            elif p and not os.path.isdir(proj(p)):
+                raise SystemExit(f"model {key}: {field} is neither a local directory nor a Hub id: {proj(p)}")
 
     for m in args.models:
         for r in plan:

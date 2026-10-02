@@ -3,8 +3,11 @@
     python -m greekeval.add_model /path/to/model                     # key from the folder name
     python -m greekeval.add_model /path/to/model --key mymodel_base  # choose the key
     python -m greekeval.add_model /path/to/model --dry-run           # print the entry, write nothing
+    python -m greekeval.add_model org/name [--revision R]           # a Hugging Face Hub id
 
-Nothing is downloaded and the weights are not loaded: only the config, the tokenizer and its chat template are read.
+The weights are not loaded: only the config, the tokenizer and its chat template are read. For a Hub id only those
+small files are downloaded (into the HF cache); the entry keeps the id, and the driver fetches the weights before the
+first run.
 Every field is derived from the files and printed with the evidence it came from, so it can be checked before a run:
 
   turn_end           the special token the chat template puts right after an assistant message; left out when the
@@ -32,6 +35,7 @@ import re
 
 import yaml
 
+from .hub import is_hub_id, local_path
 from .paths import REGISTRY, proj
 
 THINK_END = {"enable_thinking": "</think>", "suffix": "</ifm|think>"}   # the driver's defaults (run_suite.THINK_END)
@@ -48,9 +52,27 @@ def default_key(path: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
 
 
-def weights_bytes(path: str) -> int:
-    return sum(os.path.getsize(os.path.join(path, f)) for f in os.listdir(path)
-               if f.endswith((".safetensors", ".bin")) and not f.startswith("."))
+SMALL_FILES = ["*.json", "*.jinja", "*.model", "*.tiktoken", "*.txt", "*.py"]    # config, tokenizer, template, code
+
+
+def weights_bytes(path: str, repo: str | None = None, revision: str | None = None) -> int | None:
+    """Bytes of weights: the files on disk, else the shard index's total_size, else the Hub's file sizes."""
+    local = sum(os.path.getsize(os.path.join(path, f)) for f in os.listdir(path)
+                if f.endswith((".safetensors", ".bin")) and not f.startswith("."))
+    if local or not repo:
+        return local
+    for name in ("model.safetensors.index.json", "pytorch_model.bin.index.json"):
+        f = os.path.join(path, name)
+        if os.path.exists(f):                                   # bf16/fp16 indexes count the stored bytes
+            total = (json.load(open(f, encoding="utf-8")).get("metadata") or {}).get("total_size")
+            if total:
+                return int(total)
+    try:
+        from huggingface_hub import HfApi
+        info = HfApi().model_info(repo, revision=revision, files_metadata=True)
+        return sum(s.size or 0 for s in info.siblings if s.rfilename.endswith((".safetensors", ".bin"))) or None
+    except Exception:  # noqa: BLE001  offline, or the Hub does not list sizes
+        return None
 
 
 def render(tok, messages, **kw):
@@ -110,15 +132,21 @@ def gpu_memory() -> list[int]:
         return []
 
 
-def build_entry(path: str) -> tuple[dict, list[str], list[str]]:
+def build_entry(path: str, repo: str | None = None, revision: str | None = None) -> tuple[dict, list[str], list[str]]:
+    """`path` is the local directory to read; `repo` the Hub id it came from (kept as the entry's path)."""
     from transformers import AutoTokenizer
 
-    entry, why, warn = {"path": path}, [], []
+    entry, why, warn = {"path": repo or path}, [], []
+    if revision:
+        entry["revision"] = revision
     cfg = json.load(open(os.path.join(path, "config.json"), encoding="utf-8"))
     trc = "auto_map" in cfg
     if trc:
         entry["trust_remote_code"] = True
         why.append("trust_remote_code: config.json has an auto_map (the model ships its own code)")
+        if repo:
+            warn.append("the model ships its own Python code, which trust_remote_code runs on this machine: "
+                        "look at the .py files in the snapshot before the first run")
     tok = AutoTokenizer.from_pretrained(path, trust_remote_code=trc)
     if tok.chat_template:
         turn_end, how = detect_turn_end(tok)
@@ -138,7 +166,10 @@ def build_entry(path: str) -> tuple[dict, list[str], list[str]]:
         why.append("turn_end: left out, the tokenizer has no chat template: the driver skips the plan's chat lines")
         warn.append("no chat template: only the raw lines of the plan run for this model (the `_raw` lines stand in for "
                     "the chat ones). To borrow a sibling's template, add `tokenizer` and `turn_end` by hand")
-    size, gpus = weights_bytes(path), gpu_memory()
+    size, gpus = weights_bytes(path, repo, revision), gpu_memory()
+    if size is None:
+        warn.append("the size of the weights is unknown (offline?): mcq_batch and parallelize not decided")
+        size = 0
     if size > REF_WEIGHTS:
         entry["mcq_batch"] = "half"
     why.append(f"mcq_batch: weights {size / 2**30:.1f} GiB ({'above' if size > REF_WEIGHTS else 'within'} the ~9 GiB the plan's batches fit)")
@@ -169,21 +200,26 @@ def entry_yaml(key: str, entry: dict) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("path", help="local model directory")
+    ap.add_argument("path", help="local model directory, or a Hugging Face Hub id (org/name)")
+    ap.add_argument("--revision", help="Hub branch, tag or commit to pin (default: main)")
     ap.add_argument("--key", help="registry key (default: from the folder name)")
     ap.add_argument("--dry-run", action="store_true", help="print the entry, do not write it")
     args = ap.parse_args()
-    path = os.path.abspath(args.path)                   # abspath, not realpath: lm-eval names folders after it
+    repo = args.path if is_hub_id(args.path) else None
+    if repo:
+        path = local_path(repo, args.revision, download=True, allow_patterns=SMALL_FILES)
+    else:
+        path = os.path.abspath(args.path)               # abspath, not realpath: lm-eval names folders after it
     if not os.path.isfile(os.path.join(path, "config.json")):
-        raise SystemExit(f"{path} is not a local model directory (no config.json)")
-    key = args.key or default_key(path)
+        raise SystemExit(f"{path} is not a model directory (no config.json)")
+    key = args.key or default_key(repo or path)
     existing = {}
     if os.path.exists(REGISTRY):
         existing = (yaml.safe_load(open(REGISTRY, encoding="utf-8")) or {}).get("models") or {}
     if key in existing:
         raise SystemExit(f"{key} is already in {REGISTRY}; pass another --key")
 
-    entry, why, warn = build_entry(path)
+    entry, why, warn = build_entry(path, repo, args.revision)
     block = entry_yaml(key, entry)
     print(block)
     for w in why:

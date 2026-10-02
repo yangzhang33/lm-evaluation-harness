@@ -41,14 +41,19 @@ pip install -e . --no-deps --no-build-isolation                               # 
 
 `greekeval` declares no dependencies and uses what the environment already has (torch, transformers, pyyaml,
 pyarrow, tokenizers, fasttext; `anthropic` or `openai` only for a real judge run). `ilspgreektruthfulqa_gen` needs
-`sacrebleu` and `rouge_score`, which the fork's install brings. Datasets download from the Hub on first use;
-afterwards run everything with `HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1`. Every model is a local path.
+`sacrebleu` and `rouge_score`, which the fork's install brings. Datasets download from the Hub on first use, and so
+does a model given by its Hub id (see "Model registry"). To forbid any download, run with
+`HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1`: only the local HF cache is used then.
 
 ## Model registry
 
 All configuration lives in `config/`, inside this folder. The models are listed in `config/models.yaml`, which is
 git-ignored: it holds local paths, so it never leaves your machine (or use any file named by `$GREEKEVAL_MODELS`).
-`python -m greekeval.add_model <model dir> [--key <key>]` writes the entry for a new model: it reads the config, the
+A model's `path` is a local directory, or a Hugging Face Hub id (`org/name`, with an optional `revision` to pin it;
+without it the Hub's `main` is taken, which can move). A Hub model is downloaded into the HF cache (`$HF_HOME`) once,
+before its first run; gated models need their terms accepted and `hf auth login` (or `HF_TOKEN`).
+
+`python -m greekeval.add_model <model dir or Hub id> [--key <key>]` writes the entry for a new model: it reads the config, the
 tokenizer and the chat template (no weights, no download), prints every field with the evidence it came from, and
 appends the entry to `config/models.yaml`. Check the key, and set `judge: false` for a base model that turns out not to
 follow its template. To write an entry by hand, start from `config/models.example.yaml`, which documents the

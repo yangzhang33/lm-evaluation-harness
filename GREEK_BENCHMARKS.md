@@ -122,7 +122,7 @@ python -m greekeval.run_suite --gpu 0 --models <key> --limit 1 --runs runs/smoke
 
 ## Setup
 
-Install: see [`README.md`](README.md). Datasets download from the Hub on first use; afterwards everything runs with `HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1`.
+Install: see [`README.md`](README.md). Datasets, and models given by a Hub id, download on first use; with `HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1` only the local cache is used.
 
 ## Tasks
 
