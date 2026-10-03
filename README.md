@@ -17,14 +17,15 @@ python -m greekeval.export_scores                                               
 
 The model can be a Hugging Face Hub id or a local directory. The first run downloads it, writes its entry into
 `config/models.yaml` and prints how each setting was derived; check them once (see "Model registry"). What runs is
-the uncommented lines of `config/plan.yaml` (see "Plan").
+the uncommented lines of `config/plan.yaml` (see "Plan"); each run lands in its own folder under
+`runs/eval/<model>/`, named after its settings (see "Output format").
 
 ## Docs
 
 | doc | read it for |
 |---|---|
 | this page | quick start, what is here, install, the model registry, the plan, GPUs, tool commands, paths |
-| [`GREEK_BENCHMARKS.md`](GREEK_BENCHMARKS.md) | the rules: every task and what it measures, the output format, the thinking settings, how a plan line maps to lm-eval flags. Which runs exist is in `plan.yaml`, not there |
+| [`GREEK_BENCHMARKS.md`](GREEK_BENCHMARKS.md) | the rules: every task and what it measures, the output format and folder names, the thinking settings, how a plan line maps to lm-eval flags. Which runs exist is in `config/plan.yaml`, not there |
 | [`GREEK_EVAL.md`](GREEK_EVAL.md) ([中文](GREEK_EVAL.zh.md)) | the background: task sources, protocol trade-offs, known pitfalls, what is not included and why |
 
 ## What is here
@@ -33,7 +34,8 @@ the uncommented lines of `config/plan.yaml` (see "Plan").
 |---|---|
 | `lm-eval-adapted/lm-evaluation-harness/` | lm-evaluation-harness with the Greek tasks added (`lm_eval/tasks/ilspgreek*`, `greekmmlu*`, `belebele_gen`) and a few fixes for reasoning-style chat templates; a plain subfolder of this repository. Each Greek task directory has a README on how it differs from its reference implementation |
 | `greekeval/run_suite.py` | campaign driver: every model × every line of the plan, resumable |
-| `config/plan.yaml`, `greekeval/plan.py` | the plan: every run the toolkit knows, one line each; comment out what you do not want (see "Plan"), and its loader |
+| `config/plan.yaml`, `greekeval/plan.py` | the plan: one line per task and protocol; comment out what you do not want (see "Plan"). `plan.py` loads it and builds the folder name of every run |
+| `greekeval/migrate_layout.py` | files results made elsewhere (plain lm-eval, an older layout) under their proper folder names |
 | `config/models.yaml` | your model registry; git-ignored, written by the driver or `add_model` (see "Model registry") |
 | `config/models.example.yaml` | every registry field, documented, with example entries |
 | `greekeval/models.py`, `add_model.py` | load the registry; derive a new model's entry from its files |
@@ -92,10 +94,15 @@ in the same folder and the same table column.
 ## Plan
 
 What gets run is not decided on the command line but in the plan file: `config/plan.yaml` lists every run the toolkit
-knows (log-likelihood MCQ, letter-writing MCQ, open-ended, reasoning; raw prompt or chat template; think block closed
-or open), one line each, with its tasks, shots, cap and output folder. Comment out the lines you do not want; the
-driver runs the rest for the models you name and skips a run whose folder already has results. The file's header
-explains every field. `--groups <name> ...` narrows one call to the named lines; `--plan <file>` reads another file.
+knows, one line per task and protocol (log-likelihood MCQ, letter-writing MCQ, open-ended, reasoning; raw prompt or
+chat template; think block closed or open), with its shots, batch and cap. Comment out the lines you do not want; the
+driver makes the rest for the models you name and skips a run whose folder already has results. The file's header
+explains every field.
+
+A line has no name: its output folder is named after its settings, e.g. `greekmmlu__fs5__raw` or
+`ilspgreekmgsm__fs8__chat__think-off__cap2048` (see "Output format"). `--list` prints the folder of every line.
+`--tasks` narrows one call: a task name selects all the lines of that task, a folder name or its beginning
+(`greekmmlu__fs5`, `ilspgreekmgsm__fs8__chat__think-on`) selects fewer. `--plan <file>` reads another file.
 
 ## GPUs
 
@@ -115,12 +122,12 @@ over both. Batch size does not change the protocol and is not part of the output
 ## Commands
 
 ```bash
-python -m greekeval.run_suite --list --models <key>                     # every line of the plan: DONE, todo, skip or STALE
+python -m greekeval.run_suite --list --models <key>                     # every line of the plan: its folder; DONE, todo, skip or STALE
 python -m greekeval.run_suite --gpu 0 --models <key>                    # run them all; skips what is done
 python -m greekeval.run_suite --gpu 0 --models org/name                # a model not registered yet: added first
 python -m greekeval.add_model org/name --dry-run                        # only show the entry it would get
-python -m greekeval.run_suite --gpu 0 --models <key> --groups mcq_fs5 gen_fs8b   # only these lines
-python -m greekeval.run_suite --dp 2 --models <key> --groups gen_mmlu_fs0        # one run over both GPUs
+python -m greekeval.run_suite --gpu 0 --models <key> --tasks greekmmlu ilspgreekmgsm   # only the lines of these tasks
+python -m greekeval.run_suite --dp 2 --models <key> --tasks greekmmlu_gen_boxed__fs0__raw   # one line, over both GPUs
 python -m greekeval.run_suite --gpu 0 --models <key> --batch_size 16             # one batch size for every line
 python -m greekeval.run_suite --gpu 0 --models <key> --limit 1 --runs runs/smoke # smoke test: 1 item per task, same layout under runs/smoke/ (refused into runs/)
 
@@ -129,6 +136,7 @@ python -m greekeval.collect --protocol raw --csv runs/eval/summary_raw.csv --md 
 python -m greekeval.export_scores                                       # -> reports/eval_results/all_scores.csv
 python -m greekeval.status                                              # --watch 300 keeps runs/eval/STATUS.md; --runs runs/smoke for a smoke folder
 python -m greekeval.failure_profile --runs base=runs/eval/<key> sft=runs/eval/<key> --tokenizer <model dir>
+python -m greekeval.migrate_layout <results folder> --dst runs/eval     # file results made with plain lm-eval or an older layout
 python -m greekeval.verify_model_dir <model dir>
 
 python -m greekeval.judge.prepare                                       # -> data/judge/<set>.jsonl
@@ -148,10 +156,17 @@ The project root is where `models/`, `runs/`, `data/` and `reports/` live. Set i
 `config/models.yaml`; `$GREEKEVAL_PROJECT` overrides it. Without either, it is this folder itself, and the outputs
 (`runs/`, `data/`) are git-ignored here. The lm-eval fork is always the one in this repository.
 
-Outputs: `runs/eval/`, `runs/eval_think/`, `runs/judge/`, `data/judge/`, `reports/eval_results/`, all under the
-project root.
+Outputs, all under the project root: `runs/eval/` (every evaluation run), `runs/judge/` and `data/judge/` (the LLM
+judge), `reports/eval_results/` (the score table).
 
 ## Output format
 
-The folder layout (`runs/eval/<model>/<group><suffix>/<sanitized model path>/`) and the rules every run must follow
-are defined in one place: [`GREEK_BENCHMARKS.md`](GREEK_BENCHMARKS.md#output-format), section "Output format".
+```
+runs/eval/<model>/<task>__fs<shots>__raw[__cap<N>][__limit<N>]/
+runs/eval/<model>/<task>__fs<shots>__chat__think-off|think-on[__cap<N>][__limit<N>]/
+```
+
+One folder per task and protocol, named after the settings that produced it: shots, raw prompt or chat template,
+think block off or on, the generation cap that took effect, and the item limit if any. Two folders with the same
+name were made the same way; a change of setting gives a new folder. The full rules are in one place:
+[`GREEK_BENCHMARKS.md`](GREEK_BENCHMARKS.md#output-format), section "Output format".

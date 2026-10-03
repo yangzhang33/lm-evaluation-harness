@@ -1,24 +1,27 @@
 """Ground-truth status of the evaluation campaign, read off the filesystem rather than off driver logs.
 
-    python -m greekeval.status              # table + any problems
-    python -m greekeval.status --watch 300  # rewrite runs/eval/STATUS.md every 5 minutes
+    python -m greekeval.status              # per model: runs of the plan done, other runs, problems
+    python -m greekeval.status --watch 300  # rewrite <runs>/eval/STATUS.md every 5 minutes
 
-A run counts as done when its output directory holds a `results_*.json`; that is the same test the driver itself
-uses to skip work, so this never disagrees with what a re-run would do. Live processes are found by inspecting
-/proc and keeping only entries whose executable really is python: matching on the command line alone also matches
-the shell that launched the driver (and any shell whose own command line quotes the pattern), which is exactly the
-self-match that deadlocked the 2026-09-18 chain script for two hours.
+A run counts as done when its folder holds a `results_*.json`; that is the same test the driver uses to skip work.
+Which run is done or still to do, line by line, is `run_suite --list`. This tool looks at the tree as a whole: every
+folder must be a model key, then a run name, and the results inside must have been made the way the name says.
+Live processes are found by inspecting /proc and keeping only entries whose executable really is python: matching on
+the command line alone also matches the shell that launched the driver.
 """
 from __future__ import annotations
 
 import argparse
 import glob
+import json
 import os
 import time
 
 from .models import MODELS
 from .paths import CONFIG_DIR, proj
-from .plan import known_runs, load_plan
+from .plan import load_plan, name_from_results, parse_run_name
+
+NOT_MODELS = {"logs"}          # folders allowed next to the model folders
 
 
 def live_drivers() -> list[dict]:
@@ -40,71 +43,74 @@ def live_drivers() -> list[dict]:
             continue
         parts = cmd.split()
         gpu = next((c for c in parts if c.startswith("cuda:")), "")
-        model = group = ""
-        if "--output_path" in parts:                     # .../<root>/<model>/<run>
-            model, group = os.path.abspath(parts[parts.index("--output_path") + 1]).split(os.sep)[-2:]
+        model = run = ""
+        if "--output_path" in parts:                     # .../eval/<model>/<run>
+            model, run = os.path.abspath(parts[parts.index("--output_path") + 1]).split(os.sep)[-2:]
         else:                                            # a driver / the judge generator: models are on the command line
             model = " ".join(p for p in parts if p in MODELS)
             if "greekeval.judge.generate" in cmd:
-                group = "judge-gen"
-        out.append(dict(pid=pid, gpu=gpu or "-", model=model, group=group))
+                run = "judge-gen"
+        out.append(dict(pid=pid, gpu=gpu or "-", model=model, run=run))
     return sorted(out, key=lambda d: d["pid"])
 
 
-def run_state(root: str, model: str, group: str) -> str:
-    d = os.path.join(root, model, group)
-    files = glob.glob(os.path.join(d, "**", "results_*.json"), recursive=True)
+def check_run(rdir: str, run: str, tasks: set[str]) -> tuple[str, str | None]:
+    """(state, problem) of one run folder: ok / partial / dup, and what is wrong with it if anything."""
+    files = glob.glob(os.path.join(rdir, "**", "results_*.json"), recursive=True)
+    if not files:
+        return "partial", "has no results json (a crashed or still-running job)"
     if len(files) > 1:
-        return "dup"         # two results files: the collector would mix them (see "Output format", rule 2)
-    if files:
-        return "ok"
-    if os.path.isdir(d):
-        return "partial"     # directory exists but no scores: a crashed or still-running job
-    return "-"
+        return "dup", "holds more than one results json: delete the folder and re-run it"
+    p = parse_run_name(run)
+    if not p:
+        return "ok", "is not a run name (<task>__fs<N>__raw|chat...): re-file it with greekeval.migrate_layout"
+    if p["task"] not in tasks:
+        return "ok", f"is a run of {p['task']}, a task the plan does not know"
+    try:
+        with open(files[0], encoding="utf-8") as fh:
+            made_as = name_from_results(json.load(fh), p["task"])
+    except (AssertionError, KeyError) as e:
+        return "ok", f"its results cannot be read as a run of {p['task']} ({e})"
+    return "ok", None if made_as == run else f"holds results made as {made_as}"
 
 
-def render(plan: list[dict], runs_root: str, known: set[tuple[str, str]] = frozenset()) -> str:
-    lines, problems, live = [], [], live_drivers()
-    inflight = {(d["model"], d["group"]) for d in live if d["group"]}
-    for root in ("eval", "eval_think"):
-        rdir = os.path.join(runs_root, root)
-        # the layout is <runs>/<root>/<model key>/<plan line name>/: anything else at those two levels is a misplaced
-        # or misnamed run that the collector would either miss or file under the wrong name
-        if os.path.isdir(rdir):
-            problems += [f"{root}/{d} is not a model key of the registry" for d in sorted(os.listdir(rdir))
-                         if os.path.isdir(os.path.join(rdir, d)) and d not in MODELS and d != "logs"]
-        cols = [r["name"] for r in plan if r["root"] == root]
-        extra = sorted({g for m in MODELS for g in (os.listdir(os.path.join(rdir, m)) if os.path.isdir(os.path.join(rdir, m)) else [])
-                        if g not in cols})
-        problems += [f"{root}/{m}/{g} is not a line of the plan, commented out or not (misnamed run?)"
-                     for g in extra for m in MODELS if os.path.isdir(os.path.join(rdir, m, g)) and (root, g) not in known]
-        cols += extra                           # folders of commented-out lines (e.g. retired runs) still show
-        # A column is shown when some model has output in it OR a job is writing to it right now. Hiding a column that
-        # is merely still empty is how this table implied, on 2026-09-18, that the raw-completion pass was not running.
-        present = [c for c in cols if any(run_state(rdir, m, c) != "-" for m in MODELS) or any(g == c for _, g in inflight)]
-        if not present:
+def render(plan: list[dict], known: set[str], runs_root: str) -> str:
+    root, live = os.path.join(runs_root, "eval"), live_drivers()
+    inflight = {(d["model"], d["run"]) for d in live if d["run"]}
+    names, problems, rows = [r["name"] for r in plan], [], []
+    for d in sorted(os.listdir(root)) if os.path.isdir(root) else []:
+        if os.path.isdir(os.path.join(root, d)) and d not in MODELS and d not in NOT_MODELS:
+            problems.append(f"{d}/ is not a model key of the registry")
+    for m in MODELS:
+        mdir = os.path.join(root, m)
+        have = sorted(os.listdir(mdir)) if os.path.isdir(mdir) else []
+        if not have and not any(mm == m for mm, _ in inflight):
             continue
-        w = max(len(m) for m in MODELS) + 1
-        short = [c.replace("gen_", "g:").replace("mcq_", "m:") for c in present]
-        cw = max((len(x) for x in short), default=8) + 2
-        head = f"{root}/".ljust(w) + "".join(x.rjust(cw) for x in short)
-        lines += [head, "-" * len(head)]
-        for m in MODELS:
-            states = [("running" if (m, c) in inflight else run_state(rdir, m, c)) for c in present]
-            if all(s == "-" for s in states):
-                continue
-            label = {"ok": "ok", "partial": "PARTIAL", "running": "RUNNING", "dup": "DUP", "-": "."}
-            lines.append(m.ljust(w) + "".join(label[s].rjust(cw) for s in states))
-            problems += [f"{root}/{m}/{c} has an output directory but no results json" for c, s in zip(present, states) if s == "partial"]
-            problems += [f"{root}/{m}/{c} holds more than one results json: delete the folder and re-run it"
-                         for c, s in zip(present, states) if s == "dup"]
-        lines.append("")
-    lines.append(f"live python jobs: {len(live)}")
+        states = {}
+        for run in have:
+            states[run], problem = check_run(os.path.join(mdir, run), run, known)
+            if (m, run) in inflight:
+                states[run] = "running"
+            elif problem:
+                problems.append(f"{m}/{run} {problem}")
+        todo = [n for n in names if n not in states
+                and not (parse_run_name(n)["think"] == "on" and not MODELS[m].get("think"))
+                and not (parse_run_name(n)["template"] == "chat" and not MODELS[m].get("turn_end"))]
+        done = sum(states.get(n) == "ok" for n in names)
+        other = sum(1 for run, s in states.items() if run not in names and s == "ok")
+        rows.append((m, f"{done}/{done + len(todo) + sum(states.get(n) in ('partial', 'dup', 'running') for n in names)}",
+                     str(len(todo)), str(sum(s == "running" for s in states.values())), str(other)))
+    w = max([len(r[0]) for r in rows] + [5]) + 1
+    head = "model".ljust(w) + "plan done".rjust(11) + "to do".rjust(7) + "running".rjust(9) + "other runs".rjust(12)
+    lines = [head, "-" * len(head)] + [m.ljust(w) + a.rjust(11) + b.rjust(7) + c.rjust(9) + d.rjust(12) for m, a, b, c, d in rows]
+    lines += ["", "plan done = runs of the plan's lines that apply to the model; other runs = results with other settings",
+              "(a cap or item limit the plan does not use, a commented-out line). Line by line: run_suite --list.",
+              "", f"live python jobs: {len(live)}"]
     for d in live:
-        where = f"{d['model']}/{d['group']}" if d["group"] else f"driver for {d['model'] or '?'}"
+        where = f"{d['model']}/{d['run']}" if d["run"] else f"driver for {d['model'] or '?'}"
         lines.append(f"  {d['pid']:>8}  {d['gpu']:7} {where}")
     if not live and any("no results json" in p for p in problems):
-        problems.append("nothing is running, so those PARTIAL runs are dead, not in progress")
+        problems.append("nothing is running, so the folders without results are dead, not in progress")
     if problems:
         lines += ["", "PROBLEMS:"] + [f"  - {p}" for p in problems]
     return "\n".join(lines)
@@ -113,14 +119,15 @@ def render(plan: list[dict], runs_root: str, known: set[tuple[str, str]] = froze
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--plan", default=os.path.join(CONFIG_DIR, "plan.yaml"))
-    ap.add_argument("--runs", default="runs", help="folder that holds eval/ and eval_think/ (default: runs)")
+    ap.add_argument("--runs", default="runs", help="folder that holds eval/ (default: runs)")
     ap.add_argument("--watch", type=int, metavar="SECONDS", help="loop, rewriting <runs>/eval/STATUS.md")
     ap.add_argument("--out", help="where --watch writes (default: <runs>/eval/STATUS.md)")
     args = ap.parse_args()
-    plan, runs_root, known = load_plan(proj(args.plan)), proj(args.runs), known_runs(proj(args.plan))
+    plan, runs_root = load_plan(proj(args.plan)), proj(args.runs)
+    known = {r["task"] for r in plan + load_plan(proj(args.plan), commented=True)}
     out = proj(args.out) if args.out else os.path.join(runs_root, "eval", "STATUS.md")
     while True:
-        text = f"# eval status — {time.strftime('%Y-%m-%d %H:%M:%S')}\n\n```\n{render(plan, runs_root, known)}\n```\n"
+        text = f"# eval status — {time.strftime('%Y-%m-%d %H:%M:%S')}\n\n```\n{render(plan, known, runs_root)}\n```\n"
         if args.watch:
             tmp = out + ".tmp"
             with open(tmp, "w") as fh:

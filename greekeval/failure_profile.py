@@ -7,7 +7,7 @@ and measures those properties on generations we already produced — no extra pr
 judge, no new benchmark to defend.
 
     python -m greekeval.failure_profile \
-        --runs base=/tmp/eval/base sft=/tmp/eval/sft \
+        --runs base=runs/eval/<base key> sft=runs/eval/<sft key> \
         --tokenizer <HF id or model dir> [--json profile.json]
 
 Each run path is an lm-eval `--output_path` directory (or a single samples jsonl). Run base
@@ -26,6 +26,7 @@ from collections import Counter
 from .langid import GreekLangID
 from .log import get_logger
 from .paths import proj
+from .plan import parse_run_name
 
 log = get_logger("greekeval.failure_profile")
 
@@ -47,16 +48,20 @@ NGRAM = 5
 REPEAT_RATIO = 0.30
 
 
-def find_samples(path: str) -> dict[str, str]:
-    """Newest samples file per task under an lm-eval output dir."""
+def find_samples(path: str) -> dict[str, tuple[str, str]]:
+    """{key: (task, newest samples file)} under an lm-eval output dir. For one run folder (or one samples file) the
+    key is the task. For a folder that holds several runs (a model folder) it is "<run folder>/<task>": two settings
+    of one task (raw and chat, think on and off) are profiled side by side instead of one hiding the other."""
     if path.endswith(".jsonl"):
         files = [path]
     else:
         files = glob.glob(os.path.join(path, "**", "samples_*.jsonl"), recursive=True)
-    newest: dict[str, str] = {}
+    run_of = {f: next((p for p in reversed(f.split(os.sep)[:-1]) if parse_run_name(p)), "") for f in files}
+    several = len(set(run_of.values())) > 1
+    newest: dict[str, tuple[str, str]] = {}
     for f in sorted(files):
         task = os.path.basename(f)[len("samples_"):].rsplit("_", 1)[0]
-        newest[task] = f  # sorted by name, so the last timestamp wins
+        newest[f"{run_of[f]}/{task}" if several else task] = (task, f)  # sorted by name: the last timestamp wins
     return newest
 
 
@@ -202,7 +207,7 @@ def main() -> None:
         if not path:
             label, path = os.path.basename(path or spec.rstrip("/")), spec
         profiles[label] = {}
-        for task, f in find_samples(proj(path)).items():
+        for key, (task, f) in find_samples(proj(path)).items():
             if args.tasks and task not in args.tasks:
                 continue
             rows = [json.loads(line) for line in open(f, encoding="utf-8")]
@@ -213,7 +218,7 @@ def main() -> None:
             prof = profile_task(rows, langid, tok)
             if prof is None:
                 continue
-            profiles[label][task] = prof
+            profiles[label][key] = prof
             log.info("%s / %s: %d samples from %s", label, task, len(rows), os.path.basename(f))
 
     print(render(profiles))

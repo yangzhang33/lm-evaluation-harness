@@ -1,15 +1,16 @@
-"""Drive a Greek eval campaign: every model x every run in the plan, resumable.
+"""Drive a Greek eval campaign: every model x every line of the plan, resumable.
 
-    python -m greekeval.run_suite --list --models <key>                        # what would run, what is done
-    python -m greekeval.run_suite --gpu 0 --models <key> [<key> ...]           # run the plan
+    python -m greekeval.run_suite --list --models <key>                        # every run: its folder, done or todo
+    python -m greekeval.run_suite --gpu 0 --models <key> [<key> ...]           # make the runs of the plan
+    python -m greekeval.run_suite --gpu 0 --models <key> --tasks greekmmlu ilspgreekmgsm   # only these tasks
     python -m greekeval.run_suite --gpu 0 --models org/name [key=/path/to/model]   # a model not in the registry yet
     python -m greekeval.run_suite --gpu 0 --models <key> --limit 1 --runs runs/smoke   # smoke test, 1 item per task
 
-What runs is decided by the plan file, config/plan.yaml next to this package: one line per run; comment out what
-you do not want. --groups narrows it to the named runs. Models come from the
-project's registry (models.py).
-Results land in <runs>/<root>/<model>/<name>/ (root = eval, or eval_think for think-on runs); a run whose folder
-already holds a results json is skipped, so a campaign can be resumed by running the same command again.
+What runs is decided by the plan file, config/plan.yaml next to this package: one line per task and protocol;
+comment out what you do not want. Models come from the registry (models.py).
+Each run lands in <runs>/eval/<model>/<run name>/, the name built from the settings (task, shots, raw or chat, think
+on or off, generation cap, item limit; see plan.py). A run whose folder already holds a results json is skipped, so
+a campaign is resumed by running the same command again.
 Relative paths (model paths in the registry, --runs) are taken from the project root, not from the current
 directory: see paths.py.
 """
@@ -26,7 +27,7 @@ import time
 from .hub import is_hub_id, local_path
 from .models import MODELS, REGISTRY
 from .paths import CONFIG_DIR, HARNESS, proj
-from .plan import load_plan
+from .plan import load_plan, name_from_results, run_name
 
 # closing tag of the think block, per template style (the registry's `think` field)
 THINK_END = {"enable_thinking": "</think>", "suffix": "</ifm|think>"}
@@ -91,7 +92,7 @@ def build_cmd(model: str, run: dict, out_dir: str, gpu: int, limit: int | None, 
         [os.path.join(os.path.dirname(sys.executable), "accelerate"), "launch", "--multi_gpu", "--num_processes", str(dp),
          "--num_machines", "1", "--mixed_precision", "no", "--dynamo_backend", "no", "--main_process_port", "29533",
          "-m", "lm_eval"]
-    cmd = launcher + ["--model", "hf", "--model_args", json.dumps(margs), "--tasks", run["tasks"],
+    cmd = launcher + ["--model", "hf", "--model_args", json.dumps(margs), "--tasks", run["task"],
            "--num_fewshot", str(run["shots"]), "--batch_size", resolve_batch(model, run)] + \
           (["--device", f"cuda:{gpu}"] if dp == 1 and not m.get("parallelize") else []) + \
           ["--output_path", os.path.abspath(out_dir), "--log_samples", "--seed", "1234"]
@@ -121,11 +122,11 @@ IGNORED_MODEL_ARGS = {"pretrained", "tokenizer", "revision", "parallelize"}   # 
 
 
 def setting_diffs(out_dir: str, cmd: list[str], think_style: str | None = None) -> list[str]:
-    """How the results already in out_dir were made differently from `cmd`: tasks, shots, item cap, chat template,
-    multi-turn exemplars, model args (think switch, closing suffix, ...) and the generation settings each task ran
-    with (the effective ones, task defaults merged with the command line). Model location and batch size are not
-    settings. An empty list = the folder holds this very run. `think_style` is the registry's `think`: the
-    `enable_thinking` arg only counts for a template that has the switch; elsewhere the template ignores it."""
+    """How the results already in out_dir were made differently from `cmd`. The folder name states the task, shots,
+    template, think state, cap and item limit, so first the results must give that very name; then the settings a name
+    does not carry: model args (closing suffix, think-end tag, ...), multi-turn exemplars and the stop strings. Model
+    location and batch size are not settings. An empty list = the folder holds this very run. `think_style` is the
+    registry's `think`: the `enable_thinking` arg only counts for a template that has the switch."""
     files = sorted(glob.glob(os.path.join(out_dir, "**", "results_*.json"), recursive=True))
     if not files:
         return []
@@ -133,18 +134,12 @@ def setting_diffs(out_dir: str, cmd: list[str], think_style: str | None = None) 
         r = json.load(fh)
     cfg, out = r.get("config") or {}, []
     arg = lambda flag: cmd[cmd.index(flag) + 1] if flag in cmd else None
-    have_tasks = set(r.get("results") or {}) | set(r.get("groups") or {})
-    missing = [t for t in arg("--tasks").split(",") if t not in have_tasks]
-    if missing:
-        out.append(f"tasks {','.join(missing)} not in the results")
-    shots = set((r.get("n-shot") or {}).values())
-    if shots and shots != {int(arg("--num_fewshot"))}:
-        out.append(f"shots {sorted(shots)} instead of {arg('--num_fewshot')}")
-    want_limit, have_limit = arg("--limit"), cfg.get("limit")
-    if (float(want_limit) if want_limit else None) != (float(have_limit) if have_limit is not None else None):
-        out.append(f"item cap {have_limit} instead of {want_limit}")
-    if bool(r.get("chat_template")) != ("--apply_chat_template" in cmd):
-        out.append("chat template " + ("applied" if r.get("chat_template") else "not applied") + " instead of the opposite")
+    try:
+        made_as = name_from_results(r, arg("--tasks"))
+    except AssertionError as e:
+        return [f"its results cannot be read as one run of {arg('--tasks')} ({e})"]
+    if made_as != os.path.basename(os.path.normpath(out_dir)):
+        out.append(f"its results were made as {made_as}")
     if arg("--fewshot_as_multiturn") is not None and r.get("fewshot_as_multiturn") is not None \
             and bool(r["fewshot_as_multiturn"]) != (arg("--fewshot_as_multiturn") == "true"):
         out.append(f"fewshot_as_multiturn {r['fewshot_as_multiturn']} instead of {arg('--fewshot_as_multiturn')}")
@@ -155,17 +150,12 @@ def setting_diffs(out_dir: str, cmd: list[str], think_style: str | None = None) 
         if have_m.get(k) != want_m.get(k):
             out.append(f"model arg {k}={have_m.get(k)!r} instead of {want_m.get(k)!r}")
     want_g = json.loads(arg("--gen_kwargs")) if arg("--gen_kwargs") else {}
-    effective = {t: c["generation_kwargs"] for t, c in (r.get("configs") or {}).items()
-                 if isinstance(c, dict) and isinstance(c.get("generation_kwargs"), dict)}
-    if effective:                        # compare what each task actually ran with, not how it was spelled
-        for k, v in want_g.items():
-            wrong = sorted({repr(g.get(k)) for g in effective.values() if g.get(k) != v})
-            if wrong:
-                out.append(f"generation {k}={', '.join(wrong)} instead of {v!r}")
-    else:
-        have_g = cfg.get("gen_kwargs") if isinstance(cfg.get("gen_kwargs"), dict) else {}
-        if have_g != want_g:
-            out.append(f"gen_kwargs {have_g} instead of {want_g}")
+    effective = [c["generation_kwargs"] for c in (r.get("configs") or {}).values()
+                 if isinstance(c, dict) and isinstance(c.get("generation_kwargs"), dict)]
+    for k, v in want_g.items():          # what each task actually ran with, not how it was spelled
+        wrong = sorted({repr(g.get(k)) for g in effective if g.get(k) != v})
+        if wrong:
+            out.append(f"generation {k}={', '.join(wrong)} instead of {v!r}")
     return out
 
 
@@ -200,9 +190,11 @@ def main() -> None:
                          "its directory or Hub id (org/name, org/name@revision), as is or as key=<model>: its entry "
                          "is derived from its files and added to the registry first (see add_model)")
     ap.add_argument("--plan", default=os.path.join(CONFIG_DIR, "plan.yaml"), help="the plan file (default: config/plan.yaml)")
-    ap.add_argument("--groups", nargs="+", metavar="NAME",
-                    help="only the plan runs with these names (default: every line that is not commented out)")
-    ap.add_argument("--runs", default="runs", help="folder that holds eval/ and eval_think/ (default: runs)")
+    ap.add_argument("--tasks", nargs="+", metavar="TASK",
+                    help="only the plan lines of these tasks (default: every line that is not commented out). A task "
+                         "name selects all its lines; a run name or its beginning (greekmmlu__fs5, "
+                         "ilspgreekmgsm__fs8__chat__think-off) selects fewer")
+    ap.add_argument("--runs", default="runs", help="folder that holds eval/ (default: runs)")
     ap.add_argument("--limit", type=int, help="cap items per task, for smoke tests; needs a --runs other than runs")
     ap.add_argument("--batch_size", metavar="N|auto",
                     help="one batch size for every line, over the plan's sizes and the model's mcq_batch policy "
@@ -216,14 +208,15 @@ def main() -> None:
         raise SystemExit(f"the model registry ({REGISTRY}) lists no models: name one with --models <dir or org/name>")
     args.models = [resolve_model_arg(a) for a in args.models]
     plan = load_plan(proj(args.plan))
-    if args.groups:
-        unknown = sorted(set(args.groups) - {r["name"] for r in plan})
+    if args.tasks:
+        picked = lambda r, t: r["task"] == t or r["name"] == t or r["name"].startswith(t + "__")
+        unknown = [t for t in args.tasks if not any(picked(r, t) for r in plan)]
         if unknown:
-            raise SystemExit(f"not in the plan (or commented out): {' '.join(unknown)}")
-        plan = [r for r in plan if r["name"] in args.groups]
+            raise SystemExit(f"no line of the plan (or only commented-out ones) for: {' '.join(unknown)}")
+        plan = [r for r in plan if any(picked(r, t) for t in args.tasks)]
     runs_root = proj(args.runs)
     if args.limit and os.path.abspath(runs_root) == os.path.abspath(proj("runs")):
-        # a --limit result in the campaign tree would later be mistaken for a full result and skipped
+        # a capped run names itself (__limit<N>), but probes do not belong among the campaign's results
         raise SystemExit("--limit results must not land in runs/; pass another folder, e.g. --runs runs/smoke")
     for key in args.models:
         if key not in MODELS:
@@ -242,36 +235,40 @@ def main() -> None:
 
     for m in args.models:
         for r in plan:
-            out_dir = os.path.join(runs_root, r["root"], m, r["name"])
+            name = run_name(r["task"], r["shots"], r["template"], r["think"], r["cap"], args.limit)
+            out_dir = os.path.join(runs_root, "eval", m, name)
             no_think = r["think"] == "on" and not MODELS[m].get("think")
             no_chat = r["template"] == "chat" and not MODELS[m].get("turn_end")     # the model has no chat template
             stale = done(out_dir) and not (no_think or no_chat) and \
                 setting_diffs(out_dir, build_cmd(m, r, out_dir, args.gpu, args.limit, dp=args.dp), MODELS[m].get("think"))
             if args.list:
                 state = "skip" if no_think or no_chat else ("STALE" if stale else "DONE" if done(out_dir) else "todo")
-                print(f"{state}  {m:16s} {r['root']:10s} {r['name']:27s} {r['form']} fs={r['shots']:<2d} {r['template']:4s} "
-                      f"think={r['think']:3s} bs={resolve_batch(m, r):6s} cap={str(r['max_gen_toks'] or '-'):5s} {r['tasks']}")
+                print(f"{state:5s} {m:16s} {r['form']} bs={resolve_batch(m, r):6s} {name}")
                 continue
             if no_think:
-                print(f"[skip] {m}/{r['root']}/{r['name']}: the model has no think mode", flush=True)
+                print(f"[skip] {m}/{name}: the model has no think mode", flush=True)
                 continue
             if no_chat:
-                print(f"[skip] {m}/{r['root']}/{r['name']}: no `turn_end` in the registry (no chat template)", flush=True)
+                print(f"[skip] {m}/{name}: no `turn_end` in the registry (no chat template)", flush=True)
                 continue
-            if stale:     # the folder name is taken by a run made with other settings: never mix the two
-                print(f"[stale] {m}/{r['root']}/{r['name']} holds results made with other settings ({'; '.join(stale)}). "
-                      "Not re-run: delete the folder to redo it under the current plan, or give the changed line a new "
-                      "name", flush=True)
+            if stale:     # the folder holds something else than its name and this model's entry say: never mix the two
+                print(f"[stale] {m}/{name} holds results made with other settings ({'; '.join(stale)}). Not re-run: "
+                      "delete or rename the folder to redo the run", flush=True)
                 continue
             if done(out_dir):
-                print(f"[skip] {m}/{r['root']}/{r['name']} already has results", flush=True)
+                print(f"[skip] {m}/{name} already has results", flush=True)
                 continue
             cmd = build_cmd(m, r, out_dir, args.gpu, args.limit, dp=args.dp)
-            print(f"\n[run ] {time.strftime('%m-%d %H:%M:%S')} {m}/{r['root']}/{r['name']}\n       {' '.join(cmd)}", flush=True)
+            print(f"\n[run ] {time.strftime('%m-%d %H:%M:%S')} {m}/{name}\n       {' '.join(cmd)}", flush=True)
             t0 = time.time()
             res = subprocess.run(cmd, cwd=HARNESS)
             status = "ok" if res.returncode == 0 else f"FAILED rc={res.returncode}"
-            print(f"[{status}] {m}/{r['root']}/{r['name']} in {(time.time()-t0)/60:.1f} min", flush=True)
+            print(f"[{status}] {m}/{name} in {(time.time()-t0)/60:.1f} min", flush=True)
+            if res.returncode == 0:      # the name was built before the run; the results must give the same one
+                wrong = setting_diffs(out_dir, cmd, MODELS[m].get("think"))
+                if wrong:
+                    print(f"[check] {m}/{name}: {'; '.join(wrong)}. The folder name does not describe its results: "
+                          "rename it or delete it", flush=True)
 
 
 if __name__ == "__main__":

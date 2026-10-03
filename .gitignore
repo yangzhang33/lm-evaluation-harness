@@ -3,5 +3,6 @@ config/models.yaml
 # outputs, when no project_root is set
 runs/
 data/
+.cache/
 __pycache__/
 *.egg-info/
