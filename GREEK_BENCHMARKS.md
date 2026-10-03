@@ -43,7 +43,7 @@ without one, or one fine-tuned to close the block at once, only the first two ro
 |---|---|---|---|---|
 | **no template** — the default for a base model | raw | none | — | `<task>__fs<N>__raw__cap<N>` |
 | **think off** (forced) — the campaign protocol | chat | closed, empty | Qwen `"enable_thinking": false`; K2 `"chat_template_suffix": "</ifm\|think>"` | `<task>__fs<N>__chat__think-off__cap<N>` |
-| **think on** (forced) | chat | open, 3,072 new tokens for reasoning + answer | Qwen `"enable_thinking": true, "think_end_token": "</think>"`; K2 no suffix, `"think_end_token": "</ifm\|think>"` | `<task>__fs<N>__chat__think-on__cap3072` |
+| **think on** (forced) | chat | open; the cap holds reasoning + answer: 3,072 new tokens, 8,192 for 0-shot GreekMMLU | Qwen `"enable_thinking": true, "think_end_token": "</think>"`; K2 no suffix, `"think_end_token": "</ifm\|think>"` | `<task>__fs<N>__chat__think-on__cap<N>` |
 
 A model that has no think block and runs with its chat template is filed as `think-off`: for it, as for the others,
 the answer starts right after the template.
@@ -62,7 +62,7 @@ sampling Qwen's model card recommends for thinking (temperature 1.0, top_p 0.95,
 
 Report, for think on: the share of answers that never closed the block within the cap, and the gain on the
 questions that did finish, besides the overall score. Compare with think off on the same items. An answer counts as
-never closed when its stored response, re-tokenised, is within 16 tokens of the cap (≥ 3,056 of 3,072): a closed
+never closed when its stored response, re-tokenised, is within 16 tokens of the cap (≥ 3,056 of 3,072, ≥ 8,176 of 8,192): a closed
 block leaves only the answer in the sample. The rule was checked against runs that kept the raw output.
 `python -m greekeval.failure_profile --runs <label>=runs/eval/<model> --tokenizer <model dir>` prints this share as
 "reached the cap" (for any generative run: the share of answers the cap cut). The summary table of `collect` has no
