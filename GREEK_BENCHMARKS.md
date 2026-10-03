@@ -193,9 +193,22 @@ subjects (GreekMMLU also has `_stem` / `_humanities` / `_social_sciences` / `_ot
 | `mmlu_generative` | same, model writes the letter (whole first line must be the letter) | gen | `exact_match,get_response` | 14,042 | 5 | raw | English |
 | `ifeval` | English instruction following (guard) | gen | `inst_level_strict_acc`, … | 541 | 0 | chat | English |
 
-Available but not part of the 24: `global_mmlu_full_el` (another Greek MMLU), `include_base_44_greek` (native Greek
-exams, may overlap medical/ASEP), `xnli_el` / `xquad_el`, `arc_challenge_mt_el` (a second ARC translation),
-`global_piqa_*_ell_grek`, `multiblimp_ell` / `_grc`.
+### Also in the plan: Greek tasks that ship with upstream lm-eval
+
+The plan's last section. They are not part of the 24, and their prompts and scoring are upstream's: none was built or
+checked here. Comment the section out to keep a campaign to the 24.
+
+| task | measures | type | result key | items | shots | prompt |
+|---|---|---|---|---:|---:|---|
+| `global_mmlu_full_el` | a second Greek MMLU, partly human-checked, 57 subjects | MCQ | `acc,none` | 14,042 | 5 | raw |
+| `include_base_44_greek`, `include_base_44_greek_few_shot_og` | native Greek exams in 7 categories; may overlap `ilspgreekmedicalmcqa` and `ilspgreekasep`, check before reporting both. The second takes 5 exemplars and a Greek instruction (`_few_shot_en`, English instruction, is commented out) | MCQ | `acc,none` | 552 | 0, 5 | raw |
+| `xnli_el` | natural language inference, professional translation | MCQ | `acc,none` | 2,490 | 0 | raw |
+| `arc_challenge_mt_el` | another machine translation of ARC-Challenge: a check on `ilspgreekarc_challenge` | MCQ | `acc`, `acc_norm` | 1,172 | 25 | raw |
+| `global_piqa_parallel_cloze_ell_grek`, `global_piqa_nonparallel_cloze_ell_grek` | physical commonsense; small | MCQ | `acc`, `acc_norm` | 103, 100 | 0 | raw |
+| `multiblimp_ell` | grammatical minimal pairs (`multiblimp_grc`, Ancient Greek, is commented out) | MCQ | `acc`, `acc_norm` | 1,096 | 0 | raw |
+| `xquad_el` | extractive question answering: the model writes the answer span | gen | `f1,none`, `exact_match,none` | 1,190 | 0 | chat, and raw |
+
+Left out: `global_piqa_*_generation_ell_grek`, which sample at temperature 0.8 instead of decoding greedily.
 
 ## Commands
 

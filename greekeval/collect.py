@@ -69,6 +69,19 @@ METRICS = [
     ("FLORES en→el · chrF",                    "ilspgreekflores_en_el", 0, OFF, "ilspgreekflores_en_el", "chrf,none"),
     ("FLORES el→en · chrF",                    "ilspgreekflores_el_en", 0, OFF, "ilspgreekflores_el_en", "chrf,none"),
     ("TruthfulQA el gen · bleu_acc",           "ilspgreektruthfulqa_gen", 0, OFF, "ilspgreektruthfulqa_gen", "bleu_acc,none"),
+    # Greek tasks that ship with upstream lm-eval (the plan's last section)
+    ("Global-MMLU el",                         "global_mmlu_full_el", 5, RAW, "global_mmlu_full_el",   "acc,none"),
+    ("INCLUDE el (native exams) 0-shot",       "include_base_44_greek", 0, RAW, "include_base_44_greek", "acc,none"),
+    ("INCLUDE el 5-shot, Greek instruction",   "include_base_44_greek_few_shot_og", 5, RAW, "include_base_44_greek_few_shot_og", "acc,none"),
+    ("INCLUDE el 5-shot, English instruction", "include_base_44_greek_few_shot_en", 5, RAW, "include_base_44_greek_few_shot_en", "acc,none"),
+    ("XNLI el",                                "xnli_el", 0, RAW, "xnli_el",                           "acc,none"),
+    ("ARC-Challenge el (second MT)",           "arc_challenge_mt_el", 25, RAW, "arc_challenge_mt_el",  "acc,none"),
+    ("Global PIQA el, parallel",               "global_piqa_parallel_cloze_ell_grek", 0, RAW, "global_piqa_parallel_cloze_ell_grek", "acc,none"),
+    ("Global PIQA el, non-parallel",           "global_piqa_nonparallel_cloze_ell_grek", 0, RAW, "global_piqa_nonparallel_cloze_ell_grek", "acc,none"),
+    ("MultiBLiMP el",                          "multiblimp_ell", 0, RAW, "multiblimp_ell",             "acc,none"),
+    ("MultiBLiMP Ancient Greek",               "multiblimp_grc", 0, RAW, "multiblimp_grc",             "acc,none"),
+    ("XQuAD el · F1",                          "xquad_el", 0, OFF, "xquad_el",                         "f1,none"),
+    ("XQuAD el · exact match",                 "xquad_el", 0, OFF, "xquad_el",                         "exact_match,none"),
 ]
 
 

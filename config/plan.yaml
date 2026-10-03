@@ -113,3 +113,24 @@ runs:
   # - {task: ilspgreekmmlu_gen,      form: B, shots: 5,  batch: 8, template: chat, think: on, max_gen_toks: 3072}
   # - {task: belebele_ell_Grek_gen,  form: B, shots: 5,  batch: 8, template: chat, think: on, max_gen_toks: 3072}
   # - {task: mmlu_generative,        form: B, shots: 5,  batch: 8, template: chat, think: on, max_gen_toks: 3072}
+
+  # ---- E. Greek tasks that ship with upstream lm-eval. Not among the 24 benchmarks above, and not built or checked --
+  # here: the prompts and scoring are upstream's. Log-likelihood on a raw prompt, except XQuAD. Shots follow the
+  # nearest task above where the data has exemplars to draw from (Global-MMLU like the other MMLUs, the second ARC
+  # translation like ARC) and are 0 where the task has a test split only.
+  - {task: global_mmlu_full_el,                    form: A, shots: 5,  batch: 4}  # a second Greek MMLU, partly human-checked
+  - {task: include_base_44_greek,                  form: A, shots: 0,  batch: 8}  # native exams; may overlap ASEP and medical
+  - {task: include_base_44_greek_few_shot_og,      form: A, shots: 5,  batch: 4}  # same, 5 exemplars, instruction in Greek
+  # - {task: include_base_44_greek_few_shot_en,    form: A, shots: 5,  batch: 4}  # same, instruction in English
+  - {task: xnli_el,                                form: A, shots: 0,  batch: 8}  # natural language inference
+  - {task: arc_challenge_mt_el,                    form: A, shots: 25, batch: 2}  # another translation of ARC-Challenge
+  - {task: global_piqa_parallel_cloze_ell_grek,    form: A, shots: 0,  batch: 8}  # physical commonsense
+  - {task: global_piqa_nonparallel_cloze_ell_grek, form: A, shots: 0,  batch: 8}
+  - {task: multiblimp_ell,                         form: A, shots: 0,  batch: 8}  # grammatical minimal pairs
+  # - {task: multiblimp_grc,                       form: A, shots: 0,  batch: 8}  # the same for Ancient Greek
+  # XQuAD is extractive question answering: the model writes the answer span (exact match, F1). Like C above, with the
+  # chat template and as raw completion.
+  - {task: xquad_el,                               form: C, shots: 0,  batch: 8, template: chat}
+  - {task: xquad_el,                               form: C, shots: 0,  batch: 8}
+  # Left out: the generation variants of Global PIQA (global_piqa_*_generation_ell_grek). They sample at temperature
+  # 0.8 instead of decoding greedily, so their scores are not comparable with anything here.
