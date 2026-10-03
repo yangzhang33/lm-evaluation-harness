@@ -2,6 +2,7 @@
 
     python -m greekeval.status              # per model: runs of the plan done, other runs, problems
     python -m greekeval.status --watch 300  # rewrite <runs>/eval/STATUS.md every 5 minutes
+    python -m greekeval.status --runs runs/smoke --limit 1    # a folder of trial runs made with --limit 1
 
 A run counts as done when its folder holds a `results_*.json`; that is the same test the driver uses to skip work.
 Which run is done or still to do, line by line, is `run_suite --list`. This tool looks at the tree as a whole: every
@@ -28,6 +29,8 @@ def live_drivers() -> list[dict]:
     """Python processes running the driver or lm-eval, with the (model, run) each one is writing to, read out of
     its --output_path. Shells are excluded by construction: only processes whose executable is python are kept."""
     out = []
+    if not os.path.isdir("/proc"):                       # not Linux: no process table to read
+        return out
     for entry in os.listdir("/proc"):
         if not entry.isdigit():
             continue
@@ -43,14 +46,21 @@ def live_drivers() -> list[dict]:
             continue
         parts = cmd.split()
         gpu = next((c for c in parts if c.startswith("cuda:")), "")
-        model = run = ""
+        model = run = where = ""
         if "--output_path" in parts:                     # .../eval/<model>/<run>
-            model, run = os.path.abspath(parts[parts.index("--output_path") + 1]).split(os.sep)[-2:]
+            where = parts[parts.index("--output_path") + 1]
+            if not os.path.isabs(where):                 # relative to that process's directory, not to ours
+                try:
+                    where = os.path.join(os.readlink(f"/proc/{pid}/cwd"), where)
+                except OSError:
+                    pass
+            where = os.path.abspath(where)
+            model, run = where.split(os.sep)[-2:]
         else:                                            # a driver / the judge generator: models are on the command line
             model = " ".join(p for p in parts if p in MODELS)
             if "greekeval.judge.generate" in cmd:
                 run = "judge-gen"
-        out.append(dict(pid=pid, gpu=gpu or "-", model=model, run=run))
+        out.append(dict(pid=pid, gpu=gpu or "-", model=model, run=run, out=where))
     return sorted(out, key=lambda d: d["pid"])
 
 
@@ -74,10 +84,10 @@ def check_run(rdir: str, run: str, tasks: set[str]) -> tuple[str, str | None]:
     return "ok", None if made_as == run else f"holds results made as {made_as}"
 
 
-def render(plan: list[dict], known: set[str], runs_root: str) -> str:
-    root, live = os.path.join(runs_root, "eval"), live_drivers()
-    inflight = {(d["model"], d["run"]) for d in live if d["run"]}
-    names, problems, rows = [r["name"] for r in plan], [], []
+def render(plan: list[dict], known: set[str], runs_root: str, limit: int | None = None) -> str:
+    root, live = os.path.abspath(os.path.join(runs_root, "eval")), live_drivers()
+    inflight = {(d["model"], d["run"]) for d in live if d["out"] and os.path.dirname(os.path.dirname(d["out"])) == root}
+    names, problems, rows = [r["name"] + (f"__limit{limit}" if limit else "") for r in plan], [], []
     for d in sorted(os.listdir(root)) if os.path.isdir(root) else []:
         if os.path.isdir(os.path.join(root, d)) and d not in MODELS and d not in NOT_MODELS:
             problems.append(f"{d}/ is not a model key of the registry")
@@ -93,6 +103,9 @@ def render(plan: list[dict], known: set[str], runs_root: str) -> str:
                 states[run] = "running"
             elif problem:
                 problems.append(f"{m}/{run} {problem}")
+        for mm, run in inflight:           # lm-eval creates the run folder only when it writes the results
+            if mm == m:
+                states[run] = "running"
         todo = [n for n in names if n not in states
                 and not (parse_run_name(n)["think"] == "on" and not MODELS[m].get("think"))
                 and not (parse_run_name(n)["template"] == "chat" and not MODELS[m].get("turn_end"))]
@@ -120,6 +133,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--plan", default=os.path.join(CONFIG_DIR, "plan.yaml"))
     ap.add_argument("--runs", default="runs", help="folder that holds eval/ (default: runs)")
+    ap.add_argument("--limit", type=int, help="the folder holds trial runs made with --limit N: count the plan's "
+                                              "lines by their ...__limit<N> folders")
     ap.add_argument("--watch", type=int, metavar="SECONDS", help="loop, rewriting <runs>/eval/STATUS.md")
     ap.add_argument("--out", help="where --watch writes (default: <runs>/eval/STATUS.md)")
     args = ap.parse_args()
@@ -127,7 +142,7 @@ def main() -> None:
     known = {r["task"] for r in plan + load_plan(proj(args.plan), commented=True)}
     out = proj(args.out) if args.out else os.path.join(runs_root, "eval", "STATUS.md")
     while True:
-        text = f"# eval status — {time.strftime('%Y-%m-%d %H:%M:%S')}\n\n```\n{render(plan, known, runs_root)}\n```\n"
+        text = f"# eval status — {time.strftime('%Y-%m-%d %H:%M:%S')}\n\n```\n{render(plan, known, runs_root, args.limit)}\n```\n"
         if args.watch:
             tmp = out + ".tmp"
             with open(tmp, "w") as fh:

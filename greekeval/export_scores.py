@@ -31,7 +31,7 @@ import math
 import os
 
 from .paths import proj
-from .plan import model_args_of, settings_from_results, top_level_tasks
+from .plan import model_args_of, settings_from_results, top_level_tasks, subtree
 
 OUT = "reports/eval_results/all_scores.csv"
 NOTES = {"ilspgreekmgsm__fs8__chat__think-off__cap256":
@@ -79,16 +79,19 @@ def main() -> None:
         how = protocol(r)
         for task, metrics in r["results"].items():
             for key, val in metrics.items():
-                if not isinstance(val, (int, float)) or "_stderr" in key or key == "sample_count":
-                    continue
+                if not isinstance(val, (int, float)) or "_stderr" in key or key in ("sample_count", "sample_len"):
+                    continue                                 # the item count is the n_samples column, not a score
                 name, _, flt = key.partition(",")
                 se = metrics.get(f"{name}_stderr,{flt}")
-                n = ns.get(task, {})
+                leaves = [t for t in subtree(r, task) if isinstance(ns.get(t), dict)]      # a group: its subjects
+                n_shot = shots.get(task, "")
+                if n_shot == "" and len({shots.get(t) for t in leaves}) == 1:
+                    n_shot = shots.get(leaves[0], "")
                 rows.append({
                     "model": model, "run": run, "task": task, "metric": key,
                     "value": round(float(val), 6),
                     "stderr": "" if not isinstance(se, (int, float)) or math.isnan(se) else round(float(se), 6),
-                    "n_shot": shots.get(task, ""), "n_samples": n.get("effective", "") if isinstance(n, dict) else "",
+                    "n_shot": n_shot, "n_samples": sum(ns[t].get("effective", 0) for t in leaves) if leaves else "",
                     "limit": "" if limit is None else int(limit), "note": NOTES.get(run, ""), **how,
                 })
     out = proj(args.out)

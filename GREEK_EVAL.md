@@ -86,11 +86,13 @@ is the Greek counterpart (see "Not included, and why" for its filter).
 ```bash
 lm-eval --model hf --model_args pretrained=<model>,dtype=bfloat16 \
         --tasks greekmmlu --num_fewshot 5 --batch_size 4 --device cuda:0 \
-        --log_samples --seed 1234 --output_path runs/eval/<model key>/mcq_fs5
+        --log_samples --seed 1234 --output_path /scratch/out/<model key>/greekmmlu
 ```
 
-The output path follows the layout in [`GREEK_BENCHMARKS.md`](GREEK_BENCHMARKS.md#output-format), so that runs made
-by different people land in one table; the driver described there builds it for you. Always pass `--log_samples`: the generation diagnostic below reads those dumps, and they are the only record of what
+This is the bare call. The driver ([`README.md`](README.md)) builds it from the plan and names the output folder
+after the settings (`runs/eval/<model key>/greekmmlu__fs5__raw`), so that runs made by different people land in one
+table; a run made by hand is filed the same way with `python -m greekeval.migrate_layout /scratch/out --dst runs/eval`
+(see [`GREEK_BENCHMARKS.md`](GREEK_BENCHMARKS.md#output-format)). Always pass `--log_samples`: the generation diagnostic below reads those dumps, and they are the only record of what
 the model actually said.
 
 ### The two prompt formats

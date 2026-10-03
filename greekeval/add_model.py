@@ -25,7 +25,8 @@ Every field is derived from the files and printed with the evidence it came from
                      when data/judge/civics_el.jsonl exists (else 1024)
 
 Two things cannot be read off the files and are left to you: whether a base model actually follows its chat template
-(set `judge: false` and use the `_raw` lines if it does not), and a key that says what the model is (`<family>_<stage>`).
+(set `judge: false` and read its scores from the plan's raw lines, the ones without `template: chat`, if it does
+not), and a key that says what the model is (`<family>_<stage>`).
 """
 from __future__ import annotations
 
@@ -166,8 +167,8 @@ def build_entry(path: str, repo: str | None = None, revision: str | None = None)
                             "runs need `think_end` (the tag the model writes when it stops thinking)")
     else:
         why.append("turn_end: left out, the tokenizer has no chat template: the driver skips the plan's chat lines")
-        warn.append("no chat template: only the raw lines of the plan run for this model (the `_raw` lines stand in for "
-                    "the chat ones). To borrow a sibling's template, add `tokenizer` and `turn_end` by hand")
+        warn.append("no chat template: only the plan's raw lines (those without `template: chat`) run for this model. "
+                    "To borrow a sibling's template, add `tokenizer` and `turn_end` by hand")
     size, gpus = weights_bytes(path, repo, revision), gpu_memory()
     if size is None:
         warn.append("the size of the weights is unknown (offline?): mcq_batch and parallelize not decided")
@@ -201,12 +202,13 @@ def entry_yaml(key: str, entry: dict) -> str:
 
 
 def find_entry(models: dict, path: str, revision: str | None = None) -> str | None:
-    """The key of an entry that already points at this model (same Hub id and revision, or the same directory)."""
+    """The key of an entry that already points at this model: the same directory, or the same Hub id (and the same
+    revision when one is asked for; entries are pinned to a commit when they are added)."""
     want = path if is_hub_id(path) else os.path.abspath(proj(path))
     for key, m in models.items():
         p = m.get("path", "")
         have = p if is_hub_id(p) else os.path.abspath(proj(p))
-        if have == want and (m.get("revision") or None) == (revision or None):
+        if have == want and (not revision or m.get("revision") == revision):
             return key
     return None
 
@@ -218,6 +220,10 @@ def register(spec: str, key: str | None = None, revision: str | None = None, dry
     repo = spec if is_hub_id(spec) else None
     if repo:
         path = local_path(repo, revision, download=True, allow_patterns=SMALL_FILES)
+        commit = os.path.basename(path)                 # .../snapshots/<commit>
+        pinned = not revision and bool(re.fullmatch(r"[0-9a-f]{40}", commit))
+        if pinned:                                      # `main` can move: later runs load what was inspected here
+            revision = commit
     else:
         path = os.path.abspath(spec)                    # abspath, not realpath: lm-eval names folders after it
     if not os.path.isfile(os.path.join(path, "config.json")):
@@ -230,12 +236,17 @@ def register(spec: str, key: str | None = None, revision: str | None = None, dry
                          f"`--models <key>=<model>` in the driver)")
 
     entry, why, warn = build_entry(path, repo, revision)
+    if repo and pinned:
+        why.append("revision: the commit `main` points at now, pinned so that every run loads the same files; "
+                   "delete the field to follow `main`")
     print(f"[new ] registry entry for {spec}:\n" + entry_yaml(key, entry))
     for w in why:
         print(f"  # {w}")
     for w in warn:
         print(f"  WARNING: {w}")
-    print("  To do by hand if needed: `judge: false` for a base model that does not follow its template.", flush=True)
+    if entry.get("turn_end"):
+        print("  Not checked here: whether the model follows its chat template. A base model may not; then set "
+              "`judge: false`.", flush=True)
     if dry_run:
         return key, entry
 

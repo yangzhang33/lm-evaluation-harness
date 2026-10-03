@@ -76,10 +76,12 @@ derives the entry from the model's config, tokenizer and chat template, prints e
 from, and appends it to the file; a model that already has an entry is recognised and its key reused.
 `python -m greekeval.add_model <model> [--key K] [--revision R] [--dry-run]` does the same step on its own. Two things
 it cannot know: a key that says what the model is (`<family>_<stage>`, e.g. `mymodel_base`), and whether a base
-model really follows its chat template; if it does not, set `judge: false` and use the plan's `_raw` lines.
+model really follows its chat template; if it does not, set `judge: false` and read its scores from the plan's
+raw lines (the ones without `template: chat`).
 
 **What an entry holds** (all fields in `config/models.example.yaml`): `path`, a local directory or a Hub id, with
-`revision` to pin a Hub snapshot (without it the Hub's `main` is taken, which can move); `turn_end`, where a chat
+`revision`, the Hub commit the entry is pinned to (`add_model` writes the commit `main` pointed at when the model
+was added; delete the field to follow `main`, which can move); `turn_end`, where a chat
 answer stops (absent = no chat template: the plan's chat lines are skipped); `think`, how the think block is closed;
 `trust_remote_code`; `mcq_batch`; `parallelize` (see "GPUs"); `judge_max_new`. The file also names your
 `project_root` (see "Paths").
@@ -104,6 +106,11 @@ A line has no name: its output folder is named after its settings, e.g. `greekmm
 `--tasks` narrows one call: a task name selects all the lines of that task, a folder name or its beginning
 (`greekmmlu__fs5`, `ilspgreekmgsm__fs8__chat__think-on`) selects fewer. `--plan <file>` reads another file.
 
+**A one-off variant** (another cap, another shot count, for one model) goes in a plan file of its own, e.g.
+`config/plan_mgsm_cap4096.yaml` with the one changed line, run with `--plan`. `config/plan.yaml` stays the campaign,
+and the variant cannot overwrite the normal run: its settings differ, so its folder does (`...__cap4096` next to
+`...__cap2048`). Pass the same `--plan` to `--list` to see it; `status` counts it under "other runs".
+
 ## GPUs
 
 | the model | how to run it | speed |
@@ -119,6 +126,10 @@ about 40B two. Larger models need quantization, which the driver does not suppor
 (`add_model` sets it above ~9 GiB of weights); `--batch_size N` (or `auto`) sets one size for every line of a call,
 over both. Batch size does not change the protocol and is not part of the output folder.
 
+**Several jobs at once.** One driver per GPU works: `--gpu 0` in one shell, `--gpu 1` in another, on different models
+or on different `--tasks` of one model. A line that another job on the same machine is making shows as `run` in
+`--list` and is skipped. Nothing guards two machines: do not give them the same model and line.
+
 ## Commands
 
 ```bash
@@ -129,13 +140,13 @@ python -m greekeval.add_model org/name --dry-run                        # only s
 python -m greekeval.run_suite --gpu 0 --models <key> --tasks greekmmlu ilspgreekmgsm   # only the lines of these tasks
 python -m greekeval.run_suite --dp 2 --models <key> --tasks greekmmlu_gen_boxed__fs0__raw   # one line, over both GPUs
 python -m greekeval.run_suite --gpu 0 --models <key> --batch_size 16             # one batch size for every line
-python -m greekeval.run_suite --gpu 0 --models <key> --limit 1 --runs runs/smoke # smoke test: 1 item per task, same layout under runs/smoke/ (refused into runs/)
+python -m greekeval.run_suite --gpu 0 --models <key> --limit 1 --runs runs/smoke # smoke test: 1 item per task or subject, same layout under runs/smoke/ (refused into runs/)
 
-python -m greekeval.collect --csv runs/eval/summary.csv --md runs/eval/summary.md
-python -m greekeval.collect --protocol raw --csv runs/eval/summary_raw.csv --md runs/eval/summary_raw.md
-python -m greekeval.export_scores                                       # -> reports/eval_results/all_scores.csv
-python -m greekeval.status                                              # --watch 300 keeps runs/eval/STATUS.md; --runs runs/smoke for a smoke folder
-python -m greekeval.failure_profile --runs base=runs/eval/<key> sft=runs/eval/<key> --tokenizer <model dir>
+python -m greekeval.export_scores                                       # every score of every run -> reports/eval_results/all_scores.csv
+python -m greekeval.collect --csv runs/eval/summary.csv --md runs/eval/summary.md   # the headline table: one row per benchmark, think off
+python -m greekeval.collect --protocol raw --csv runs/eval/summary_raw.csv --md runs/eval/summary_raw.md   # the same for raw completion (base models)
+python -m greekeval.status                                              # per model: plan done, to do, running; checks the tree. --watch 300 keeps runs/eval/STATUS.md
+python -m greekeval.failure_profile --runs base=runs/eval/<key> sft=runs/eval/<key> --tokenizer <model dir>   # empty, looping, wrong-language answers; share that reached the cap
 python -m greekeval.migrate_layout <results folder> --dst runs/eval     # file results made with plain lm-eval or an older layout
 python -m greekeval.verify_model_dir <model dir>
 
@@ -146,6 +157,19 @@ python -m greekeval.judge.judge --provider dry --models <key>           # render
 
 What each run is (tasks, shots, cap, prompt) is in `config/plan.yaml`; the rules behind those choices and how to read
 the scores are in [`GREEK_BENCHMARKS.md`](GREEK_BENCHMARKS.md).
+
+`all_scores.csv` is the complete table: one row per model, run folder, task or subject, and metric. `collect` is a
+summary of it and has no think-on rows. The driver prints to the terminal; to keep its output, redirect it
+(`... > runs/eval/logs/<name>.log 2>&1`).
+
+A smoke folder is read with the same tools, given the same folder and limit:
+
+```bash
+python -m greekeval.run_suite --list --models <key> --limit 1 --runs runs/smoke
+python -m greekeval.status --runs runs/smoke --limit 1
+python -m greekeval.collect --runs runs/smoke
+python -m greekeval.export_scores --runs runs/smoke --out runs/smoke/all_scores.csv
+```
 
 ## Paths
 

@@ -64,6 +64,9 @@ Report, for think on: the share of answers that never closed the block within th
 questions that did finish, besides the overall score. Compare with think off on the same items. An answer counts as
 never closed when its stored response, re-tokenised, is within 16 tokens of the cap (≥ 3,056 of 3,072): a closed
 block leaves only the answer in the sample. The rule was checked against runs that kept the raw output.
+`python -m greekeval.failure_profile --runs <label>=runs/eval/<model> --tokenizer <model dir>` prints this share as
+"reached the cap" (for any generative run: the share of answers the cap cut). The summary table of `collect` has no
+think-on rows; their scores are in `all_scores.csv` (`think` = `open`).
 
 For B prefer 0-shot: 5-shot exemplars show direct answers, which invite the model to skip thinking.
 
@@ -110,21 +113,23 @@ Rules:
 
 1. **One lm-eval call = one task = one folder.** The tools key results by folder.
 2. **Exactly one `results_*.json` per folder.** To re-run, delete the folder first. `run_suite` skips folders that
-   already have results, and `status` reports a folder with two. The same holds for results brought from another
+   already have results and lines another job on the machine is making, and `status` reports a folder with two. The same holds for results brought from another
    machine: their inner subfolder has another name, so a copy into a folder that already has results leaves two side
    by side. One `<model>/<run>` folder comes from one machine; copy it whole.
 3. **Always** `--log_samples --seed 1234`, `"dtype": "bfloat16"`, greedy decoding (the task defaults). The samples are
    the only record of what the model wrote; subset re-scoring and the failure profile read them.
 4. **No `--limit` in a campaign run.** A smoke test is `run_suite --limit 1 --runs runs/smoke`: the same layout under
-   `runs/smoke/eval`, every folder named `...__limit1`; the driver refuses `--limit` into `runs/`. Read such a folder
-   with `collect --root runs/smoke/eval`, `status --runs runs/smoke` and `export_scores --runs runs/smoke --out <file>`.
+   `runs/smoke/eval`, every folder named `...__limit1`; the driver refuses `--limit` into `runs/`. The limit is per
+   subject for a task made of subjects (GreekMMLU at `--limit 1`: 45 items). Read such a folder by giving the tools
+   the same folder and limit: `run_suite --list --limit 1 --runs runs/smoke`, `status --runs runs/smoke --limit 1`,
+   `collect --runs runs/smoke`, `export_scores --runs runs/smoke --out runs/smoke/all_scores.csv`.
    Expect a few items to score differently from a full run: bf16 ties flip with the batch composition.
 5. **The name must be true.** The driver names the folder before the run and checks it against the results after.
    Results made with plain lm-eval, or filed under another layout, are put in place with
    `python -m greekeval.migrate_layout <folder> --dst runs/eval`, which names each run from its results file; `status`
    reports any folder whose name and results disagree.
-6. Write nothing else inside `runs/eval/<model>/`. Next to the model folders, `runs/eval/` holds `logs/` and the
-   generated tables (`summary*.csv/md`, `STATUS.md`, `profile_*.json`). After a run,
+6. Write nothing else inside `runs/eval/<model>/`. Next to the model folders, `runs/eval/` holds `logs/` (the driver's
+   output, when you redirect it there) and the generated tables (`summary*.csv/md`, `STATUS.md`, `profile_*.json`). After a run,
    `python -m greekeval.export_scores` rewrites `reports/eval_results/all_scores.csv` from these folders.
 
 Across machines, two things must be identical for two runs to land in the same cell of the table: the `<model>` key

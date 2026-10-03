@@ -4,7 +4,7 @@
     python -m greekeval.run_suite --gpu 0 --models <key> [<key> ...]           # make the runs of the plan
     python -m greekeval.run_suite --gpu 0 --models <key> --tasks greekmmlu ilspgreekmgsm   # only these tasks
     python -m greekeval.run_suite --gpu 0 --models org/name [key=/path/to/model]   # a model not in the registry yet
-    python -m greekeval.run_suite --gpu 0 --models <key> --limit 1 --runs runs/smoke   # smoke test, 1 item per task
+    python -m greekeval.run_suite --gpu 0 --models <key> --limit 1 --runs runs/smoke   # smoke test, 1 item per task or subject
 
 What runs is decided by the plan file, config/plan.yaml next to this package: one line per task and protocol;
 comment out what you do not want. Models come from the registry (models.py).
@@ -28,6 +28,7 @@ from .hub import is_hub_id, local_path
 from .models import MODELS, REGISTRY
 from .paths import CONFIG_DIR, HARNESS, proj
 from .plan import load_plan, name_from_results, run_name
+from .status import live_drivers
 
 # closing tag of the think block, per template style (the registry's `think` field)
 THINK_END = {"enable_thinking": "</think>", "suffix": "</ifm|think>"}
@@ -192,10 +193,11 @@ def main() -> None:
     ap.add_argument("--plan", default=os.path.join(CONFIG_DIR, "plan.yaml"), help="the plan file (default: config/plan.yaml)")
     ap.add_argument("--tasks", nargs="+", metavar="TASK",
                     help="only the plan lines of these tasks (default: every line that is not commented out). A task "
-                         "name selects all its lines; a run name or its beginning (greekmmlu__fs5, "
-                         "ilspgreekmgsm__fs8__chat__think-off) selects fewer")
+                         "name selects all its lines; a run name as --list prints it, or its beginning "
+                         "(greekmmlu__fs5, ilspgreekmgsm__fs8__chat__think-off), selects fewer")
     ap.add_argument("--runs", default="runs", help="folder that holds eval/ (default: runs)")
-    ap.add_argument("--limit", type=int, help="cap items per task, for smoke tests; needs a --runs other than runs")
+    ap.add_argument("--limit", type=int, help="first N items per task (per subject for a task made of subjects), for smoke tests; needs a "
+                                              "--runs other than runs. Pass the same --limit and --runs to --list")
     ap.add_argument("--batch_size", metavar="N|auto",
                     help="one batch size for every line, over the plan's sizes and the model's mcq_batch policy "
                          "(the plan's sizes fit a 4B model on a 48 GB card)")
@@ -210,6 +212,8 @@ def main() -> None:
     plan = load_plan(proj(args.plan))
     if args.tasks:
         picked = lambda r, t: r["task"] == t or r["name"] == t or r["name"].startswith(t + "__")
+        tail = f"__limit{args.limit}" if args.limit else ""       # --list prints trial runs with this ending
+        args.tasks = [t[:-len(tail)] if tail and t.endswith(tail) else t for t in args.tasks]
         unknown = [t for t in args.tasks if not any(picked(r, t) for r in plan)]
         if unknown:
             raise SystemExit(f"no line of the plan (or only commented-out ones) for: {' '.join(unknown)}")
@@ -233,6 +237,10 @@ def main() -> None:
             elif p and not os.path.isdir(proj(p)):
                 raise SystemExit(f"model {key}: {field} is neither a local directory nor a Hub id: {proj(p)}")
 
+    # folders another job on this machine is writing to: lm-eval creates a run's folder only at the end, so two
+    # drivers on the same line would both run it and leave two results files
+    writing = lambda: {d["out"]: d["pid"] for d in live_drivers() if d["out"]}
+    listed = writing() if args.list else {}
     for m in args.models:
         for r in plan:
             name = run_name(r["task"], r["shots"], r["template"], r["think"], r["cap"], args.limit)
@@ -242,8 +250,10 @@ def main() -> None:
             stale = done(out_dir) and not (no_think or no_chat) and \
                 setting_diffs(out_dir, build_cmd(m, r, out_dir, args.gpu, args.limit, dp=args.dp), MODELS[m].get("think"))
             if args.list:
-                state = "skip" if no_think or no_chat else ("STALE" if stale else "DONE" if done(out_dir) else "todo")
-                print(f"{state:5s} {m:16s} {r['form']} bs={resolve_batch(m, r):6s} {name}")
+                state = "skip" if no_think or no_chat else ("STALE" if stale else "DONE" if done(out_dir) else
+                                                            "run" if os.path.abspath(out_dir) in listed else "todo")
+                print(f"{state:5s} {m:16s} {r['form']} bs={resolve_batch(m, r):6s} {name}"
+                      + (f"   <- made with other settings: {'; '.join(stale)}" if stale else ""))
                 continue
             if no_think:
                 print(f"[skip] {m}/{name}: the model has no think mode", flush=True)
@@ -257,6 +267,10 @@ def main() -> None:
                 continue
             if done(out_dir):
                 print(f"[skip] {m}/{name} already has results", flush=True)
+                continue
+            pid = writing().get(os.path.abspath(out_dir))
+            if pid:
+                print(f"[skip] {m}/{name}: another job is making it (pid {pid})", flush=True)
                 continue
             cmd = build_cmd(m, r, out_dir, args.gpu, args.limit, dp=args.dp)
             print(f"\n[run ] {time.strftime('%m-%d %H:%M:%S')} {m}/{name}\n       {' '.join(cmd)}", flush=True)

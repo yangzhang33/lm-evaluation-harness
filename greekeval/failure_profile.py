@@ -26,7 +26,7 @@ from collections import Counter
 from .langid import GreekLangID
 from .log import get_logger
 from .paths import proj
-from .plan import parse_run_name
+from .plan import DEFAULT_CAP, parse_run_name
 
 log = get_logger("greekeval.failure_profile")
 
@@ -99,18 +99,21 @@ def mojibake(text: str) -> bool:
     return len(text) > 50 and sum(c.isalpha() for c in text) / len(text) < 0.3
 
 
-def profile_task(rows: list[dict], langid: GreekLangID, tok=None) -> dict:
+def profile_task(rows: list[dict], langid: GreekLangID, tok=None, think_on: bool = False) -> dict:
     gen_kwargs = (rows[0].get("arguments", {}).get("gen_args_0", {}) or {}).get("arg_1") or {}
     if not isinstance(gen_kwargs, dict):  # loglikelihood task: arg_1 is the continuation string, nothing to profile
         return None
     # Termination is only observable when nothing else stops the generation for the model.
     measurable_termination = gen_kwargs.get("until") == [] and tok is not None
-    cap = gen_kwargs.get("max_gen_toks")
+    cap = gen_kwargs.get("max_gen_toks") or DEFAULT_CAP
+    # A reply that reached the cap was cut. With the think block open, lm-eval strips a closed block and stores the
+    # answer only, so a stored reply within 16 tokens of the cap is one whose block never closed.
+    near = (cap - 16 if think_on else cap) if tok is not None else None
     task_name = rows[0].get("_task", "")
     expected = EXPECTED_LANG.get(task_name, DEFAULT_LANG)
 
     n = len(rows)
-    empty = short = wrong_lang = looping = broken = truncated = 0
+    empty = short = wrong_lang = looping = broken = truncated = at_cap = 0
     lengths: list[int] = []
     for row in rows:
         text = response_of(row)
@@ -128,7 +131,10 @@ def profile_task(rows: list[dict], langid: GreekLangID, tok=None) -> dict:
             looping += 1
         if mojibake(stripped):
             broken += 1
-        if measurable_termination and len(tok.encode(text, add_special_tokens=False).ids) >= cap:
+        n_tok = len(tok.encode(text, add_special_tokens=False).ids) if tok is not None else 0
+        if near is not None and n_tok >= near:
+            at_cap += 1
+        if measurable_termination and n_tok >= cap:
             truncated += 1
 
     # Whole-population rates for empty and termination; quality rates over the replies the
@@ -148,6 +154,7 @@ def profile_task(rows: list[dict], langid: GreekLangID, tok=None) -> dict:
     }
     # A reply that neither came back empty nor ran into the token cap ended on its own.
     out["termination_rate"] = (n - empty - truncated) / n if measurable_termination else None
+    out["cap"], out["cap_rate"] = cap, (at_cap / n if near is not None else None)
     strict = [row["inst_level_strict_acc"] for row in rows if "inst_level_strict_acc" in row]
     if strict:
         flat = [bool(v) for sub in strict for v in (sub if isinstance(sub, list) else [sub])]
@@ -158,6 +165,7 @@ def profile_task(rows: list[dict], langid: GreekLangID, tok=None) -> dict:
 ROWS = [
     ("n", "samples", "{:.0f}"),
     ("termination_rate", "terminated", "{:.1%}"),
+    ("cap_rate", "reached the cap", "{:.1%}"),
     ("empty_rate", "empty", "{:.1%}"),
     ("answered", "answered", "{:.0f}"),
     ("wrong_lang_rate", "wrong language*", "{:.1%}"),
@@ -191,14 +199,15 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", nargs="+", required=True, metavar="LABEL=PATH",
                     help="lm-eval --output_path dirs, e.g. base=/tmp/eval/base sft=/tmp/eval/sft")
-    ap.add_argument("--tokenizer", help="HF id or local dir; needed for the termination rate")
+    ap.add_argument("--tokenizer", help="HF id or local dir of the model's own tokenizer; needed for the termination "
+                                        "rate and for the share of answers that reached the generation cap")
     ap.add_argument("--tasks", nargs="*", help="limit to these tasks")
     ap.add_argument("--json", help="write the raw numbers here")
     args = ap.parse_args()
 
     tok = load_tokenizer(args.tokenizer) if args.tokenizer else None
     if tok is None:
-        log.warning("no --tokenizer: termination rate cannot be measured")
+        log.warning("no --tokenizer: termination and the share of answers at the cap cannot be measured")
     langid = GreekLangID()
 
     profiles: dict[str, dict[str, dict]] = {}
@@ -215,7 +224,7 @@ def main() -> None:
                 continue
             for row in rows:
                 row["_task"] = task
-            prof = profile_task(rows, langid, tok)
+            prof = profile_task(rows, langid, tok, think_on="__think-on" in f)
             if prof is None:
                 continue
             profiles[label][key] = prof

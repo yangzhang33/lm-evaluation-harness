@@ -112,13 +112,14 @@ def blocks(protocol: str) -> list[tuple[str, int, str, list]]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--root", default="runs/eval")
+    ap.add_argument("--runs", default="runs", help="folder that holds eval/ (default: runs), as in the other tools")
+    ap.add_argument("--root", help="the eval folder itself, instead of --runs")
     ap.add_argument("--protocol", choices=["chat", "raw"], default="chat",
                     help="chat = the campaign protocol (chat template for generation); raw = the open-ended and "
                          "reasoning tasks as raw completion, the base-model protocol. Never mix them.")
     ap.add_argument("--csv"); ap.add_argument("--md")
     args = ap.parse_args()
-    root = proj(args.root)
+    root = proj(args.root) if args.root else os.path.join(proj(args.runs), "eval")
     vals = load(root)
     models = [m for m in MODEL_ORDER if any(k[0] == m for k in vals)]
     settings = {}                                            # (task, shots, mode) -> {run folder: parsed name}
@@ -146,16 +147,18 @@ def main() -> None:
                     rows.append((label + (f" [{tag}]" if tag and not label.startswith("  ") else ""), str(shots), cells))
 
     w = max(len(r[0]) for r in rows) + 1
-    head = f"{'metric':<{w}} {'shot':>4} " + " ".join(f"{m:>10}" for m in models)
+    cw = [max(10, len(m)) for m in models]
+    head = f"{'metric':<{w}} {'shot':>4} " + " ".join(f"{m:>{c}}" for m, c in zip(models, cw))
     print(head); print("-" * len(head))
     for label, shot, cells in rows:
-        print(f"{label:<{w}} {shot:>4} " + " ".join("     -    " if v is None else f"{v:>10.4f}" for v in cells))
+        print(f"{label:<{w}} {shot:>4} " + " ".join(f"{'-':>{c - 4}}    " if v is None else f"{v:>{c}.4f}"
+                                                    for v, c in zip(cells, cw)))
 
     if args.csv:
         with open(proj(args.csv), "w", newline="") as fh:
-            cw = csv.writer(fh); cw.writerow(["metric", "n_shot", *models])
+            out = csv.writer(fh); out.writerow(["metric", "n_shot", *models])
             for label, shot, cells in rows:
-                cw.writerow([label.strip(), shot, *["" if v is None else round(v, 4) for v in cells]])
+                out.writerow([label.strip(), shot, *["" if v is None else round(v, 4) for v in cells]])
         print(f"\ncsv -> {args.csv}")
     if args.md:
         with open(proj(args.md), "w") as fh:

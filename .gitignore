@@ -4,5 +4,6 @@ config/models.yaml
 runs/
 data/
 .cache/
+reports/
 __pycache__/
 *.egg-info/

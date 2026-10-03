@@ -8,7 +8,8 @@
 # Fields
 #   path               local model directory (a relative path is taken from the project root), or a Hugging Face
 #                      Hub id such as org/name, downloaded into the HF cache before the first run   (required)
-#   revision           with a Hub id: the branch, tag or commit to use (default: main, which can move)
+#   revision           with a Hub id: the commit, branch or tag to load. add_model pins the commit `main` pointed at;
+#                      without the field `main` is followed, which can move
 #   turn_end           the chat template's end-of-turn token, used as the generation stop. Leave it out for a model
 #                      without a chat template: the driver then skips the plan's chat lines
 #   think              how the think block is closed when the template opens one:

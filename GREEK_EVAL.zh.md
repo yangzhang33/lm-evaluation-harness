@@ -74,10 +74,10 @@ lm-eval-adapted/lm-evaluation-harness/lm_eval/tasks/
 ```bash
 lm-eval --model hf --model_args pretrained=<model>,dtype=bfloat16 \
         --tasks greekmmlu --num_fewshot 5 --batch_size 4 --device cuda:0 \
-        --log_samples --seed 1234 --output_path runs/eval/<模型键>/mcq_fs5
+        --log_samples --seed 1234 --output_path /scratch/out/<模型键>/greekmmlu
 ```
 
-输出路径遵循 [`GREEK_BENCHMARKS.md`](GREEK_BENCHMARKS.md#output-format) 的目录约定，不同人跑的结果才能进同一张表；那里介绍的驱动会自动生成这个路径。**务必加 `--log_samples`**：下面的生成诊断要读这些 dump，而且它们是模型到底说了什么的唯一记录。
+这是最基本的调用。驱动（见 [`README.md`](README.md)）按 plan 生成这条命令，并用设置给输出文件夹命名（`runs/eval/<模型键>/greekmmlu__fs5__raw`），不同人跑的结果才能进同一张表；手工跑出的结果用 `python -m greekeval.migrate_layout /scratch/out --dst runs/eval` 归到同样的位置（规则见 [`GREEK_BENCHMARKS.md`](GREEK_BENCHMARKS.md#output-format)）。**务必加 `--log_samples`**：下面的生成诊断要读这些 dump，而且它们是模型到底说了什么的唯一记录。
 
 ### 两种 prompt 格式
 
