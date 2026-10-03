@@ -17,10 +17,11 @@ make 25 task × shot settings: 10 at 0-shot, 10 at 5-shot, 5 at other counts.
 | **C. Generative, open-ended** | writes free text, scored by rule checkers or against references | **0:** `ilspgreekifeval`, `ifeval` (en), `ilspgreekcivicsqa`, `ilspgreekflores_en_el`, `ilspgreekflores_el_en`, `ilspgreektruthfulqa_gen` | 6 |
 | **D. Reasoning** (chain of thought) | writes a worked solution, scored on the final answer | **8:** `ilspgreekmgsm` (run for every model) · *not run:* `ilspgreekmmlupro`, 0-shot, implemented but skipped (12K long generations) | 1 |
 
-Which runs to make is not decided here but in the plan file, `config/plan.yaml`: one line per task and protocol,
-with its form, shots, prompt and cap, and comments explaining the choices. The driver makes every line that is not
-commented out, each in a folder named after its settings ([Output format](#output-format)). Read that file for the
-inventory; this page only states what a run must obey.
+Which runs to make is not decided here but in a plan file: one line per task and protocol, with its form, shots,
+prompt and cap, and comments explaining the choices. The driver makes every line that is not commented out, each in
+a folder named after its settings ([Output format](#output-format)). `config/plan_full.yaml` is the inventory of
+everything on this page; `config/plan.yaml`, the default, is a short selection from it (see [`README.md`](README.md),
+"Plan"). This page only states what a run must obey.
 
 - **Only the test split is scored.** The dev split supplies the few-shot exemplars and nothing else: GreekMMLU is
   16,632 test items, and its 225 dev items are never counted.
@@ -50,7 +51,7 @@ the answer starts right after the template.
 
 lm-eval strips the reasoning (everything up to `think_end_token`) before it scores and before it writes the samples,
 so a sample holds the answer only. When the block never closed there is nothing to strip: the reasoning itself is
-scored and stored as the answer. In the plan, think on is the block of lines with `think: on` (one per C, D and B
+scored and stored as the answer. In `config/plan_full.yaml`, think on is the block of lines with `think: on` (one per C, D and B
 task); comment out what you do not want. The think-off run to compare with is the task's `think-off` line: same
 template, block closed. A model whose registry entry has no `think` field is skipped on the think-on lines: it has
 no block to open. A fourth state, *the model decides* (no think tag after the assistant header), is not a benchmark
@@ -142,7 +143,8 @@ The simplest way to comply is the driver, which builds every path and flag from 
 python -m greekeval.run_suite --list --models <key>                              # every line: its folder name, DONE / todo / skip / STALE
 python -m greekeval.run_suite --gpu 0 --models <key>                             # make them all (skips what is done)
 python -m greekeval.run_suite --gpu 0 --models <key> --tasks greekmmlu ilspgreekmgsm   # only the lines of these tasks
-python -m greekeval.run_suite --dp 2 --models <key> --tasks greekmmlu_gen_boxed__fs0__raw   # one line, over both GPUs
+python -m greekeval.run_suite --dp 2 --models <key> --tasks greekmmlu_gen_boxed__fs0__chat  # one line, over both GPUs
+python -m greekeval.run_suite --gpu 0 --models <key> --plan plan_full.yaml       # the full plan instead of the short one
 python -m greekeval.run_suite --gpu 0 --models <key> --limit 1 --runs runs/smoke # smoke test
 ```
 
@@ -193,9 +195,9 @@ subjects (GreekMMLU also has `_stem` / `_humanities` / `_social_sciences` / `_ot
 | `mmlu_generative` | same, model writes the letter (whole first line must be the letter) | gen | `exact_match,get_response` | 14,042 | 5 | raw | English |
 | `ifeval` | English instruction following (guard) | gen | `inst_level_strict_acc`, … | 541 | 0 | chat | English |
 
-### Also in the plan: Greek tasks that ship with upstream lm-eval
+### Also in the full plan: Greek tasks that ship with upstream lm-eval
 
-The plan's last section. They are not part of the 24, and their prompts and scoring are upstream's: none was built or
+The last section of `config/plan_full.yaml`. They are not part of the 24, and their prompts and scoring are upstream's: none was built or
 checked here. Comment the section out to keep a campaign to the 24.
 
 | task | measures | type | result key | items | shots | prompt |

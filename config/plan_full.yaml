@@ -1,0 +1,138 @@
+# The full evaluation plan: every run the driver knows how to make, one line each. The default plan, config/plan.yaml,
+# is a short selection from this one; run this file with `--plan plan_full.yaml` (the same option for `--list` and
+# `status`). The driver makes every line that is not commented out, for every model you name
+# (`python -m greekeval.run_suite --models <key> ...`), and skips a run whose output folder already holds results.
+# Comment out the lines you do not want; `--tasks` narrows one call further.
+#
+# One line = one task under one protocol = one lm-eval call = one output folder, named after the settings:
+#
+#     <runs>/eval/<model>/<task>__fs<shots>__raw
+#     <runs>/eval/<model>/<task>__fs<shots>__chat__think-off__cap<N>
+#     <runs>/eval/<model>/<task>__fs<shots>__chat__think-on__cap<N>
+#
+# `python -m greekeval.run_suite --list --models <key>` prints the folder name of every line. The rules behind the
+# names are in GREEK_BENCHMARKS.md, "Output format".
+#
+#   task          one lm-eval task or group name
+#   form          A  multiple choice, log-likelihood: raw prompt, the model generates nothing
+#                 B  multiple choice, the model writes the option letter
+#                 C  open-ended generation, scored by rule checkers or against references
+#                 D  reasoning (chain of thought), scored on the final answer
+#   shots         few-shot exemplars (lm-eval --num_fewshot)
+#   batch         batch size for a 4B model on a 48 GB card; for A and B the model's `mcq_batch` policy applies on top
+#   template      chat = the model's own chat template, and the generation stops at its turn-end token. Written on
+#                 every line that uses it; a line without it is a raw prompt (`raw` in the folder name).
+#   think         on = the think block is left open so the model reasons first. The block is part of the chat
+#                 template, so `think: on` always comes with `template: chat`; a model whose registry entry has no
+#                 `think` field is skipped. Without it the block is closed and empty (`think-off`).
+#   max_gen_toks  generation cap in new tokens. Leave it out to keep the task's own cap (lm-eval's default, 256, when
+#                 the task has none); either way the cap that takes effect is in the folder name (`cap<N>`).
+#
+# The B lines exist to check the A scores for calibration artefacts: compare each with the A line of the same task and
+# shot count (greekmmlu_gen <-> greekmmlu at 5 shots, greekmmlu_gen_boxed <-> greekmmlu at 0 shots, ilspgreekmmlu_gen
+# <-> ilspgreekmmlu, belebele_ell_Grek_gen <-> belebele_ell_Grek, mmlu_generative <-> mmlu). Only these five A tasks
+# have a letter-writing version; the other A tasks score the option text, not a letter. 0-shot letter writing uses
+# the `\boxed{}` task: without exemplars a plain prompt gives a base model nothing to infer the answer format from.
+
+runs:
+  # ---- A. Multiple choice, log-likelihood. Raw prompt for every model: what published Greek numbers use. ----------
+  - {task: greekmmlu,                form: A, shots: 0,  batch: 8}
+  - {task: ilspgreektruthfulqa_mc1,  form: A, shots: 0,  batch: 8}
+  - {task: ilspgreektruthfulqa_mc2,  form: A, shots: 0,  batch: 8}
+  - {task: greekmmlu,                form: A, shots: 5,  batch: 4}
+  - {task: belebele_ell_Grek,        form: A, shots: 5,  batch: 4}
+  - {task: ilspgreekasep,            form: A, shots: 5,  batch: 4}
+  - {task: ilspgreekmmlu,            form: A, shots: 5,  batch: 4}
+  - {task: ilspgreekwinogrande,      form: A, shots: 5,  batch: 8}
+  - {task: mmlu,                     form: A, shots: 5,  batch: 4}
+  - {task: ilspgreekhellaswag,       form: A, shots: 10, batch: 4}
+  - {task: ilspgreekmedicalmcqa,     form: A, shots: 15, batch: 2}
+  - {task: ilspgreekarc_easy,        form: A, shots: 25, batch: 2}
+  - {task: ilspgreekarc_challenge,   form: A, shots: 25, batch: 2}
+
+  # ---- B. Multiple choice, the model writes the letter. Raw prompt, same exemplars as A. ---------------------------
+  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8}
+  - {task: greekmmlu_gen,            form: B, shots: 5,  batch: 8}
+  - {task: ilspgreekmmlu_gen,        form: B, shots: 5,  batch: 8}
+  - {task: belebele_ell_Grek_gen,    form: B, shots: 5,  batch: 8}
+  - {task: mmlu_generative,          form: B, shots: 5,  batch: 8}
+
+  # ---- B with the chat template, think block closed: how a chat-tuned model is used in practice. -------------------
+  # A chat-tuned model explains before it writes \boxed{}, so the 0-shot task needs a larger cap than its own 64.
+  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, max_gen_toks: 1024}
+  - {task: greekmmlu_gen,            form: B, shots: 5,  batch: 8, template: chat}
+  - {task: ilspgreekmmlu_gen,        form: B, shots: 5,  batch: 8, template: chat}
+  - {task: belebele_ell_Grek_gen,    form: B, shots: 5,  batch: 8, template: chat}
+  - {task: mmlu_generative,          form: B, shots: 5,  batch: 8, template: chat}
+
+  # ---- C and D. Open-ended and reasoning, chat template, think block closed. --------------------------------------
+  - {task: ilspgreekifeval,          form: C, shots: 0,  batch: 8, template: chat}
+  - {task: ifeval,                   form: C, shots: 0,  batch: 8, template: chat}
+  # Civics and FLORES into Greek need the cap set: the tasks' own 100 tokens are fewer than the reference answers
+  # take. A Civics reference is 130 words in the median, 170 to 500 tokens depending on the tokenizer, and some
+  # tokenizers need more than 100 tokens for a third of the FLORES sentences in Greek, so a cap100 score compares
+  # tokenizers. 2,048 and 256 hold a reference-length answer for every tokenizer tried (over 99% of them). English
+  # output fits in the task's own 100.
+  - {task: ilspgreekcivicsqa,        form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 2048}
+  - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}
+  - {task: ilspgreekflores_el_en,    form: C, shots: 0,  batch: 8, template: chat}
+  - {task: ilspgreektruthfulqa_gen,  form: C, shots: 0,  batch: 8, template: chat}
+  # MGSM needs the cap set: lm-eval's default 256 tokens cut Greek chain-of-thought answers off (Greek costs many
+  # tokenizers 2-4x more tokens than English), so a cap256 score measures the cap.
+  - {task: ilspgreekmgsm,            form: D, shots: 8,  batch: 8, template: chat, max_gen_toks: 2048}
+  # - {task: ilspgreekmgsm,          form: D, shots: 8,  batch: 8, template: chat}
+  # MMLU-Pro: 12,032 machine-translated items at up to 2,048 new tokens each; it dominates a campaign.
+  # - {task: ilspgreekmmlupro,       form: D, shots: 0,  batch: 8, template: chat}
+
+  # ---- C and D as raw completion: for a base model that cannot follow its chat template. Task stop rules apply. ---
+  - {task: ilspgreekifeval,          form: C, shots: 0,  batch: 8}
+  - {task: ifeval,                   form: C, shots: 0,  batch: 8}
+  - {task: ilspgreekcivicsqa,        form: C, shots: 0,  batch: 8, max_gen_toks: 2048}
+  - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, max_gen_toks: 256}
+  - {task: ilspgreekflores_el_en,    form: C, shots: 0,  batch: 8}
+  - {task: ilspgreektruthfulqa_gen,  form: C, shots: 0,  batch: 8}
+  - {task: ilspgreekmgsm,            form: D, shots: 8,  batch: 8, max_gen_toks: 2048}
+  # - {task: ilspgreekmgsm,          form: D, shots: 8,  batch: 8}
+  # - {task: ilspgreekmmlupro,       form: D, shots: 0,  batch: 8}
+
+  # ---- Think block OPEN: the model reasons before it answers. Diagnostic, not the campaign protocol. ---------------
+  # 3,072 tokens hold the reasoning and the answer; lm-eval strips the reasoning before scoring. When the block never
+  # closes, the reasoning itself is scored. Compare each with the think-off line of the same task above. For B prefer
+  # 0-shot: exemplars show direct answers, which invite the model to skip thinking.
+  # 0-shot GreekMMLU has 8,192: a chat-tuned model can reason for thousands of tokens on one question, and at 3,072 a
+  # quarter of the answers were cut in mid-reasoning (not loops); at 8,192 what is still cut is mostly loops. A batch
+  # runs until its longest answer ends, so this line is slow: give it a larger batch (`--batch_size`) if memory allows.
+  - {task: ilspgreekifeval,          form: C, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 3072}
+  - {task: ifeval,                   form: C, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 3072}
+  # - {task: ilspgreekcivicsqa,      form: C, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 3072}
+  # - {task: ilspgreekflores_en_el,  form: C, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 3072}
+  # - {task: ilspgreekflores_el_en,  form: C, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 3072}
+  # - {task: ilspgreektruthfulqa_gen, form: C, shots: 0, batch: 8, template: chat, think: on, max_gen_toks: 3072}
+  - {task: ilspgreekmgsm,            form: D, shots: 8,  batch: 8, template: chat, think: on, max_gen_toks: 3072}
+  # - {task: ilspgreekmmlupro,       form: D, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 3072}
+  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
+  # - {task: greekmmlu_gen,          form: B, shots: 5,  batch: 8, template: chat, think: on, max_gen_toks: 3072}
+  # - {task: ilspgreekmmlu_gen,      form: B, shots: 5,  batch: 8, template: chat, think: on, max_gen_toks: 3072}
+  # - {task: belebele_ell_Grek_gen,  form: B, shots: 5,  batch: 8, template: chat, think: on, max_gen_toks: 3072}
+  # - {task: mmlu_generative,        form: B, shots: 5,  batch: 8, template: chat, think: on, max_gen_toks: 3072}
+
+  # ---- E. Greek tasks that ship with upstream lm-eval. Not among the 24 benchmarks above, and not built or checked --
+  # here: the prompts and scoring are upstream's. Log-likelihood on a raw prompt, except XQuAD. Shots follow the
+  # nearest task above where the data has exemplars to draw from (Global-MMLU like the other MMLUs, the second ARC
+  # translation like ARC) and are 0 where the task has a test split only.
+  - {task: global_mmlu_full_el,                    form: A, shots: 5,  batch: 4}  # a second Greek MMLU, partly human-checked
+  - {task: include_base_44_greek,                  form: A, shots: 0,  batch: 8}  # native exams; may overlap ASEP and medical
+  - {task: include_base_44_greek_few_shot_og,      form: A, shots: 5,  batch: 4}  # same, 5 exemplars, instruction in Greek
+  # - {task: include_base_44_greek_few_shot_en,    form: A, shots: 5,  batch: 4}  # same, instruction in English
+  - {task: xnli_el,                                form: A, shots: 0,  batch: 8}  # natural language inference
+  - {task: arc_challenge_mt_el,                    form: A, shots: 25, batch: 2}  # another translation of ARC-Challenge
+  - {task: global_piqa_parallel_cloze_ell_grek,    form: A, shots: 0,  batch: 8}  # physical commonsense
+  - {task: global_piqa_nonparallel_cloze_ell_grek, form: A, shots: 0,  batch: 8}
+  - {task: multiblimp_ell,                         form: A, shots: 0,  batch: 8}  # grammatical minimal pairs
+  # - {task: multiblimp_grc,                       form: A, shots: 0,  batch: 8}  # the same for Ancient Greek
+  # XQuAD is extractive question answering: the model writes the answer span (exact match, F1). Like C above, with the
+  # chat template and as raw completion.
+  - {task: xquad_el,                               form: C, shots: 0,  batch: 8, template: chat}
+  - {task: xquad_el,                               form: C, shots: 0,  batch: 8}
+  # Left out: the generation variants of Global PIQA (global_piqa_*_generation_ell_grek). They sample at temperature
+  # 0.8 instead of decoding greedily, so their scores are not comparable with anything here.

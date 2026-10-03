@@ -2,7 +2,7 @@
 
   EVAL_DIR      the toolkit folder: this package, the lm-eval fork, config/
   HARNESS       the lm-eval fork; lm-eval is launched with this as its working directory
-  CONFIG_DIR    EVAL_DIR/config: the plan (plan.yaml) and the model registry (models.yaml, git-ignored)
+  CONFIG_DIR    EVAL_DIR/config: the plans (plan.yaml, plan_full.yaml) and the model registry (models.yaml, git-ignored)
   REGISTRY      the model registry file: $GREEKEVAL_MODELS, else CONFIG_DIR/models.yaml
   PROJECT_ROOT  where models/, runs/, data/ and reports/ live: $GREEKEVAL_PROJECT, else `project_root` in the
                 registry file, else the toolkit folder itself

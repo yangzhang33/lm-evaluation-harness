@@ -20,7 +20,7 @@ import time
 
 from .models import MODELS
 from .paths import CONFIG_DIR, proj
-from .plan import load_plan, name_from_results, parse_run_name
+from .plan import known_tasks, load_plan, name_from_results, parse_run_name, plan_path
 
 NOT_MODELS = {"logs"}          # folders allowed next to the model folders
 
@@ -75,7 +75,7 @@ def check_run(rdir: str, run: str, tasks: set[str]) -> tuple[str, str | None]:
     if not p:
         return "ok", "is not a run name (<task>__fs<N>__raw|chat...): re-file it with greekeval.migrate_layout"
     if p["task"] not in tasks:
-        return "ok", f"is a run of {p['task']}, a task the plan does not know"
+        return "ok", f"is a run of {p['task']}, a task that no plan file in config/ names"
     try:
         with open(files[0], encoding="utf-8") as fh:
             made_as = name_from_results(json.load(fh), p["task"])
@@ -116,8 +116,9 @@ def render(plan: list[dict], known: set[str], runs_root: str, limit: int | None 
     w = max([len(r[0]) for r in rows] + [5]) + 1
     head = "model".ljust(w) + "plan done".rjust(11) + "to do".rjust(7) + "running".rjust(9) + "other runs".rjust(12)
     lines = [head, "-" * len(head)] + [m.ljust(w) + a.rjust(11) + b.rjust(7) + c.rjust(9) + d.rjust(12) for m, a, b, c, d in rows]
-    lines += ["", "plan done = runs of the plan's lines that apply to the model; other runs = results with other settings",
-              "(a cap or item limit the plan does not use, a commented-out line). Line by line: run_suite --list.",
+    lines += ["", "plan done = runs of the plan's lines that apply to the model; other runs = results that are no line of",
+              "this plan (a task of another plan file, a cap or item limit it does not use, a commented-out line).",
+              "Line by line: run_suite --list.",
               "", f"live python jobs: {len(live)}"]
     for d in live:
         where = f"{d['model']}/{d['run']}" if d["run"] else f"driver for {d['model'] or '?'}"
@@ -131,15 +132,18 @@ def render(plan: list[dict], known: set[str], runs_root: str, limit: int | None 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--plan", default=os.path.join(CONFIG_DIR, "plan.yaml"))
+    ap.add_argument("--plan", help="the plan to count against (default: config/plan.yaml; plan_full.yaml for the "
+                                   "full inventory)")
     ap.add_argument("--runs", default="runs", help="folder that holds eval/ (default: runs)")
     ap.add_argument("--limit", type=int, help="the folder holds trial runs made with --limit N: count the plan's "
                                               "lines by their ...__limit<N> folders")
     ap.add_argument("--watch", type=int, metavar="SECONDS", help="loop, rewriting <runs>/eval/STATUS.md")
     ap.add_argument("--out", help="where --watch writes (default: <runs>/eval/STATUS.md)")
     args = ap.parse_args()
-    plan, runs_root = load_plan(proj(args.plan)), proj(args.runs)
-    known = {r["task"] for r in plan + load_plan(proj(args.plan), commented=True)}
+    path = plan_path(args.plan)
+    plan, runs_root = load_plan(path), proj(args.runs)
+    # a run of a task that no plan file names is a stranger; a task of another plan file is not
+    known = known_tasks() | {r["task"] for r in plan + load_plan(path, commented=True)}
     out = proj(args.out) if args.out else os.path.join(runs_root, "eval", "STATUS.md")
     while True:
         text = f"# eval status — {time.strftime('%Y-%m-%d %H:%M:%S')}\n\n```\n{render(plan, known, runs_root, args.limit)}\n```\n"

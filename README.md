@@ -11,13 +11,14 @@ pip install -e lm-eval-adapted/lm-evaluation-harness && pip install langdetect i
 python -c "import nltk; nltk.download('punkt_tab')" && pip install -e . --no-deps --no-build-isolation
 
 python -m greekeval.run_suite --gpu 0 --models some-org/some-model --limit 1 --runs runs/smoke   # a smoke test first
-python -m greekeval.run_suite --gpu 0 --models some-org/some-model                                # every line of the plan
+python -m greekeval.run_suite --gpu 0 --models some-org/some-model                                # the default plan: a short selection
 python -m greekeval.export_scores                                                                 # -> reports/eval_results/all_scores.csv
 ```
 
 The model can be a Hugging Face Hub id or a local directory. The first run downloads it, writes its entry into
 `config/models.yaml` and prints how each setting was derived; check them once (see "Model registry"). What runs is
-the uncommented lines of `config/plan.yaml` (see "Plan"); each run lands in its own folder under
+the uncommented lines of `config/plan.yaml`, a short selection of benchmarks (see "Plan"; `--plan plan_full.yaml` runs
+everything); each run lands in its own folder under
 `runs/eval/<model>/`, named after its settings (see "Output format").
 
 ## Docs
@@ -34,7 +35,7 @@ the uncommented lines of `config/plan.yaml` (see "Plan"); each run lands in its 
 |---|---|
 | `lm-eval-adapted/lm-evaluation-harness/` | lm-evaluation-harness with the Greek tasks added (`lm_eval/tasks/ilspgreek*`, `greekmmlu*`, `belebele_gen`) and a few fixes for reasoning-style chat templates; a plain subfolder of this repository. Each Greek task directory has a README on how it differs from its reference implementation |
 | `greekeval/run_suite.py` | campaign driver: every model × every line of the plan, resumable |
-| `config/plan.yaml`, `greekeval/plan.py` | the plan: one line per task and protocol; comment out what you do not want (see "Plan"). `plan.py` loads it and builds the folder name of every run |
+| `config/plan.yaml`, `config/plan_full.yaml`, `greekeval/plan.py` | the plans: one line per task and protocol; comment out what you do not want (see "Plan"). `plan.yaml` is the default, a short selection; `plan_full.yaml` is every run the toolkit knows. `plan.py` loads them and builds the folder name of every run |
 | `greekeval/migrate_layout.py` | files results made elsewhere (plain lm-eval, an older layout) under their proper folder names |
 | `config/models.yaml` | your model registry; git-ignored, written by the driver or `add_model` (see "Model registry") |
 | `config/models.example.yaml` | every registry field, documented, with example entries |
@@ -95,19 +96,26 @@ in the same folder and the same table column.
 
 ## Plan
 
-What gets run is not decided on the command line but in the plan file: `config/plan.yaml` lists every run the toolkit
-knows, one line per task and protocol (log-likelihood MCQ, letter-writing MCQ, open-ended, reasoning; raw prompt or
-chat template; think block closed or open), with its shots, batch and cap. Comment out the lines you do not want; the
-driver makes the rest for the models you name and skips a run whose folder already has results. The file's header
-explains every field.
+What gets run is not decided on the command line but in a plan file, one line per task and protocol, with its shots,
+batch and cap. Comment out the lines you do not want; the driver makes the rest for the models you name and skips a
+run whose folder already has results. The header of each file explains every field. There are two:
+
+| file | what it holds | run it with |
+|---|---|---|
+| `config/plan.yaml` | **the default: a short selection**, the benchmarks that say the most about a model's Greek for the least compute. 7 lines: GreekMMLU and Belebele by log-likelihood, GreekMMLU with the answer written out, FLORES both ways, Greek IFEval, MGSM. Its header says why these and why not the others; raw-completion lines for base models and a few optional tasks are there, commented out | nothing: it is the default |
+| `config/plan_full.yaml` | **everything the toolkit knows**: the 24 benchmarks under every protocol (log-likelihood, letter writing, raw prompt, chat template), the think-on diagnostics, the English guards, the Greek tasks that ship with upstream lm-eval. 51 lines | `--plan plan_full.yaml` (also for `--list` and `status`) |
+
+Every line of the short plan is a line of the full one, with the same settings, so a run made under one counts under
+the other.
 
 A line has no name: its output folder is named after its settings, e.g. `greekmmlu__fs5__raw` or
 `ilspgreekmgsm__fs8__chat__think-off__cap2048` (see "Output format"). `--list` prints the folder of every line.
 `--tasks` narrows one call: a task name selects all the lines of that task, a folder name or its beginning
-(`greekmmlu__fs5`, `ilspgreekmgsm__fs8__chat__think-on`) selects fewer. `--plan <file>` reads another file.
+(`greekmmlu__fs5`, `ilspgreekmgsm__fs8__chat`) selects fewer. `--plan <file>` reads another file: a path, or the
+name of a file in `config/`.
 
 **A one-off variant** (another cap, another shot count, for one model) goes in a plan file of its own, e.g.
-`config/plan_mgsm_cap4096.yaml` with the one changed line, run with `--plan`. `config/plan.yaml` stays the campaign,
+`config/plan_mgsm_cap4096.yaml` with the one changed line, run with `--plan`. The two plans stay as they are,
 and the variant cannot overwrite the normal run: its settings differ, so its folder does (`...__cap4096` next to
 `...__cap2048`). Pass the same `--plan` to `--list` to see it; `status` counts it under "other runs".
 
@@ -134,11 +142,12 @@ or on different `--tasks` of one model. A line that another job on the same mach
 
 ```bash
 python -m greekeval.run_suite --list --models <key>                     # every line of the plan: its folder; DONE, todo, skip or STALE
+python -m greekeval.run_suite --list --models <key> --plan plan_full.yaml   # the same for the full plan
 python -m greekeval.run_suite --gpu 0 --models <key>                    # run them all; skips what is done
 python -m greekeval.run_suite --gpu 0 --models org/name                # a model not registered yet: added first
 python -m greekeval.add_model org/name --dry-run                        # only show the entry it would get
 python -m greekeval.run_suite --gpu 0 --models <key> --tasks greekmmlu ilspgreekmgsm   # only the lines of these tasks
-python -m greekeval.run_suite --dp 2 --models <key> --tasks greekmmlu_gen_boxed__fs0__raw   # one line, over both GPUs
+python -m greekeval.run_suite --dp 2 --models <key> --tasks greekmmlu_gen_boxed__fs0__chat  # one line, over both GPUs
 python -m greekeval.run_suite --gpu 0 --models <key> --batch_size 16             # one batch size for every line
 python -m greekeval.run_suite --gpu 0 --models <key> --limit 1 --runs runs/smoke # smoke test: 1 item per task or subject, same layout under runs/smoke/ (refused into runs/)
 
@@ -155,7 +164,7 @@ python -m greekeval.judge.generate --gpu 0 --models <key> [<key> ...]
 python -m greekeval.judge.judge --provider dry --models <key>           # renders the judge prompts, calls nothing
 ```
 
-What each run is (tasks, shots, cap, prompt) is in `config/plan.yaml`; the rules behind those choices and how to read
+What each run is (tasks, shots, cap, prompt) is in the plan files; the rules behind those choices and how to read
 the scores are in [`GREEK_BENCHMARKS.md`](GREEK_BENCHMARKS.md).
 
 `all_scores.csv` is the complete table: one row per model, run folder, task or subject, and metric. `collect` is a

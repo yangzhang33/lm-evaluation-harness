@@ -21,7 +21,7 @@ import re
 
 import yaml
 
-from .paths import CONFIG_DIR, EVAL_DIR, HARNESS
+from .paths import CONFIG_DIR, EVAL_DIR, HARNESS, proj
 
 FORMS = ("A", "B", "C", "D")
 FIELDS = ("task", "form", "shots", "batch", "template", "think", "max_gen_toks")
@@ -201,6 +201,28 @@ def _entry(r, where: str) -> dict:
     cap = (given or info["cap"] or DEFAULT_CAP) if info["generative"] else None
     return dict(task=task, form=form, shots=int(r["shots"]), batch=str(r["batch"]), template=template, think=think,
                 max_gen_toks=given, cap=cap, name=run_name(task, int(r["shots"]), template, think, cap))
+
+
+def plan_path(arg: str | None = None) -> str:
+    """The plan file an option names: an absolute path, a path from the project root or from the toolkit folder, or
+    just the name of a file in config/ (`plan_full.yaml`). No argument: the default plan, config/plan.yaml."""
+    if not arg:
+        return os.path.join(CONFIG_DIR, "plan.yaml")
+    tries = [arg] if os.path.isabs(arg) else [proj(arg), os.path.join(EVAL_DIR, arg), os.path.join(CONFIG_DIR, arg)]
+    for p in tries:
+        if os.path.isfile(p):
+            return p
+    raise SystemExit(f"no plan file {arg} (looked in {', '.join(os.path.dirname(p) or '.' for p in tries)})")
+
+
+def known_tasks() -> set[str]:
+    """Every task named in a plan file of config/, commented-out lines included."""
+    out = set()
+    for f in sorted(os.listdir(CONFIG_DIR)):
+        if f.startswith("plan") and f.endswith(".yaml"):
+            p = os.path.join(CONFIG_DIR, f)
+            out |= {r["task"] for r in load_plan(p) + load_plan(p, commented=True)}
+    return out
 
 
 def load_plan(path: str | None = None, commented: bool = False) -> list[dict]:

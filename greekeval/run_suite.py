@@ -6,8 +6,8 @@
     python -m greekeval.run_suite --gpu 0 --models org/name [key=/path/to/model]   # a model not in the registry yet
     python -m greekeval.run_suite --gpu 0 --models <key> --limit 1 --runs runs/smoke   # smoke test, 1 item per task or subject
 
-What runs is decided by the plan file, config/plan.yaml next to this package: one line per task and protocol;
-comment out what you do not want. Models come from the registry (models.py).
+What runs is decided by a plan file in config/ next to this package: one line per task and protocol; comment out
+what you do not want. The default, plan.yaml, is a short selection; --plan plan_full.yaml is every run there is. Models come from the registry (models.py).
 Each run lands in <runs>/eval/<model>/<run name>/, the name built from the settings (task, shots, raw or chat, think
 on or off, generation cap, item limit; see plan.py). A run whose folder already holds a results json is skipped, so
 a campaign is resumed by running the same command again.
@@ -27,7 +27,7 @@ import time
 from .hub import is_hub_id, local_path
 from .models import MODELS, REGISTRY
 from .paths import CONFIG_DIR, HARNESS, proj
-from .plan import load_plan, name_from_results, run_name
+from .plan import load_plan, name_from_results, plan_path, run_name
 from .status import live_drivers
 
 # closing tag of the think block, per template style (the registry's `think` field)
@@ -190,7 +190,8 @@ def main() -> None:
                     help="registry keys (default: every model). A model that is not in the registry can be given by "
                          "its directory or Hub id (org/name, org/name@revision), as is or as key=<model>: its entry "
                          "is derived from its files and added to the registry first (see add_model)")
-    ap.add_argument("--plan", default=os.path.join(CONFIG_DIR, "plan.yaml"), help="the plan file (default: config/plan.yaml)")
+    ap.add_argument("--plan", help="the plan file (default: config/plan.yaml, the short selection; plan_full.yaml is "
+                                   "every run the toolkit knows). A path, or the name of a file in config/")
     ap.add_argument("--tasks", nargs="+", metavar="TASK",
                     help="only the plan lines of these tasks (default: every line that is not commented out). A task "
                          "name selects all its lines; a run name as --list prints it, or its beginning "
@@ -209,14 +210,16 @@ def main() -> None:
     if not args.models:
         raise SystemExit(f"the model registry ({REGISTRY}) lists no models: name one with --models <dir or org/name>")
     args.models = [resolve_model_arg(a) for a in args.models]
-    plan = load_plan(proj(args.plan))
+    plan = load_plan(plan_path(args.plan))
     if args.tasks:
         picked = lambda r, t: r["task"] == t or r["name"] == t or r["name"].startswith(t + "__")
         tail = f"__limit{args.limit}" if args.limit else ""       # --list prints trial runs with this ending
         args.tasks = [t[:-len(tail)] if tail and t.endswith(tail) else t for t in args.tasks]
         unknown = [t for t in args.tasks if not any(picked(r, t) for r in plan)]
         if unknown:
-            raise SystemExit(f"no line of the plan (or only commented-out ones) for: {' '.join(unknown)}")
+            raise SystemExit(f"no line of the plan (or only commented-out ones) for: {' '.join(unknown)}"
+                             + ("" if args.plan else ". The default plan is a short selection; the full one is "
+                                                     "--plan plan_full.yaml"))
         plan = [r for r in plan if any(picked(r, t) for t in args.tasks)]
     runs_root = proj(args.runs)
     if args.limit and os.path.abspath(runs_root) == os.path.abspath(proj("runs")):

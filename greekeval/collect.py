@@ -69,7 +69,7 @@ METRICS = [
     ("FLORES en→el · chrF",                    "ilspgreekflores_en_el", 0, OFF, "ilspgreekflores_en_el", "chrf,none"),
     ("FLORES el→en · chrF",                    "ilspgreekflores_el_en", 0, OFF, "ilspgreekflores_el_en", "chrf,none"),
     ("TruthfulQA el gen · bleu_acc",           "ilspgreektruthfulqa_gen", 0, OFF, "ilspgreektruthfulqa_gen", "bleu_acc,none"),
-    # Greek tasks that ship with upstream lm-eval (the plan's last section)
+    # Greek tasks that ship with upstream lm-eval (the last section of plan_full.yaml)
     ("Global-MMLU el",                         "global_mmlu_full_el", 5, RAW, "global_mmlu_full_el",   "acc,none"),
     ("INCLUDE el (native exams) 0-shot",       "include_base_44_greek", 0, RAW, "include_base_44_greek", "acc,none"),
     ("INCLUDE el 5-shot, Greek instruction",   "include_base_44_greek_few_shot_og", 5, RAW, "include_base_44_greek_few_shot_og", "acc,none"),
