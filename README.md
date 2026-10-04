@@ -102,7 +102,7 @@ run whose folder already has results. The header of each file explains every fie
 
 | file | what it holds | run it with |
 |---|---|---|
-| `config/plan.yaml` | **the default: a short selection**, the benchmarks that say the most about a model's Greek for the least compute. 7 lines: GreekMMLU and Belebele by log-likelihood, GreekMMLU with the answer written out, FLORES both ways, Greek IFEval, MGSM. Its header says why these and why not the others; raw-completion lines for base models and a few optional tasks are there, commented out | nothing: it is the default |
+| `config/plan.yaml` | **the default: a short selection**, the benchmarks that say the most about a model's Greek for the least compute. 7 lines, all generative, with the chat template: GreekMMLU 0-shot with the answer written out, think block closed and open; Belebele with the letter written; FLORES both ways; Greek IFEval; MGSM. Its header says why these and why not the others; the log-likelihood versions, raw-completion lines for base models and a few optional tasks are there, commented out | nothing: it is the default |
 | `config/plan_full.yaml` | **everything the toolkit knows**: the 24 benchmarks under every protocol (log-likelihood, letter writing, raw prompt, chat template), the think-on diagnostics, the English guards, the Greek tasks that ship with upstream lm-eval. 51 lines | `--plan plan_full.yaml` (also for `--list` and `status`) |
 
 Every line of the short plan is a line of the full one, with the same settings, so a run made under one counts under

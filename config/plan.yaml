@@ -33,49 +33,60 @@
 #
 # What was chosen, and why. A benchmark is in when its text was written in Greek or translated by professionals, when
 # it separates models by far more than the error of one score, and when it does not repeat another one's ranking.
-# Together the lines cover knowledge, reading, writing, following instructions and reasoning. Left out: the
-# machine-translated sets (MMLU, ARC, HellaSwag, WinoGrande, TruthfulQA: translation noise, small spreads, or the
-# same ranking as GreekMMLU), ASEP (ranks models as GreekMMLU does), Civics QA (BLEU against one long reference), and
-# the English guards, which measure forgetting, not Greek.
+# Together the lines cover knowledge, reading, writing, following instructions and reasoning. Every line is
+# generative: the model writes its answer, with its chat template, the way it is used. The log-likelihood versions,
+# which published Greek numbers use, are at the end, commented out. Left out: the machine-translated sets (MMLU, ARC,
+# HellaSwag, WinoGrande, TruthfulQA: translation noise, small spreads, or the same ranking as GreekMMLU), ASEP (ranks
+# models as GreekMMLU does), Civics QA (BLEU against one long reference), and the English guards, which measure
+# forgetting, not Greek.
 
 runs:
-  # ---- Knowledge and reading, log-likelihood. Raw prompt for every model: what published Greek numbers use. -------
-  # GreekMMLU: 16,632 questions written in Greek, from school, university and professional exams, 45 subjects.
-  - {task: greekmmlu,                form: A, shots: 5,  batch: 4}
-  # Belebele: reading comprehension on passages translated by professionals. May saturate for large models.
-  - {task: belebele_ell_Grek,        form: A, shots: 5,  batch: 4}
-
-  # ---- The same knowledge when the model must write its answer, the way a chat model is used. ----------------------
-  # 0-shot with the chat template: no exemplars to copy the format from, and no log-likelihood calibration involved.
-  # A chat-tuned model explains before it writes \boxed{}, hence the cap.
+  # ---- Knowledge: GreekMMLU, 0-shot, the answer written out. -------------------------------------------------------
+  # 16,632 questions written in Greek, from school, university and professional exams, 45 subjects. No exemplars: the
+  # prompt asks for the letter inside \boxed{}. A chat-tuned model explains before it answers, hence the cap.
   - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, max_gen_toks: 1024}
+  # The same with the think block open: the model reasons first, and lm-eval scores what follows the reasoning. A
+  # model without a think block skips this line. 8,192 tokens hold the reasoning and the answer; a batch runs until
+  # its longest answer ends, so this is the slowest line: give it a larger batch (`--batch_size`) if memory allows.
+  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
 
-  # ---- Writing and using Greek. Chat template, think block closed. -------------------------------------------------
+  # ---- Reading: Belebele, the model writes the option letter. ------------------------------------------------------
+  # Passages translated by professionals. 5 exemplars show the answer format. May saturate for large models.
+  - {task: belebele_ell_Grek_gen,    form: B, shots: 5,  batch: 8, template: chat}
+
+  # ---- Writing and using Greek. Think block closed. ----------------------------------------------------------------
   # FLORES: sentences translated by professionals. Into Greek scores the Greek the model writes, out of Greek what it
   # understood. Read chrF. Into Greek needs the cap set: the task's own 100 tokens cut Greek sentences short for some
   # tokenizers.
   - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}
   - {task: ilspgreekflores_el_en,    form: C, shots: 0,  batch: 8, template: chat}
   # IFEval: instructions in Greek with constraints that rule checkers verify (length, format, words to use or to
-  # avoid). It moves independently of the knowledge scores. The slowest line here.
+  # avoid). It moves independently of the knowledge scores.
   - {task: ilspgreekifeval,          form: C, shots: 0,  batch: 8, template: chat}
   # MGSM: math word problems, the reasoning written out in Greek. 250 items: cheap, and worth a few points of noise.
   # The cap is set because lm-eval's default 256 tokens cut Greek chain-of-thought answers off.
   - {task: ilspgreekmgsm,            form: D, shots: 8,  batch: 8, template: chat, max_gen_toks: 2048}
 
-  # ---- For a base model that does not follow its chat template: the generative lines as raw completion. ------------
+  # ---- For a base model that does not follow its chat template: the same lines as raw completion. ------------------
   # Uncomment them and read such a model from these instead of from the chat lines above. (A model without a chat
-  # template skips the chat lines by itself.)
+  # template skips the chat lines by itself. There is no thinking on a raw prompt.)
   # - {task: greekmmlu_gen_boxed,    form: B, shots: 0,  batch: 8}
+  # - {task: belebele_ell_Grek_gen,  form: B, shots: 5,  batch: 8}
   # - {task: ilspgreekflores_en_el,  form: C, shots: 0,  batch: 8, max_gen_toks: 256}
   # - {task: ilspgreekflores_el_en,  form: C, shots: 0,  batch: 8}
   # - {task: ilspgreekifeval,        form: C, shots: 0,  batch: 8}
   # - {task: ilspgreekmgsm,          form: D, shots: 8,  batch: 8, max_gen_toks: 2048}
 
+  # ---- Log-likelihood versions: the model generates nothing, the harness ranks the options. ------------------------
+  # What published Greek numbers use, and the only scoring every model can take. Uncomment to compare with them.
+  # - {task: greekmmlu,              form: A, shots: 0,  batch: 8}
+  # - {task: greekmmlu,              form: A, shots: 5,  batch: 4}
+  # - {task: belebele_ell_Grek,      form: A, shots: 5,  batch: 4}
+
   # ---- Worth adding when there is time. ----------------------------------------------------------------------------
-  # Medical licensing exams, written in Greek: the set with the most room left at the top.
+  # Medical licensing exams, written in Greek: the set with the most room left at the top. Log-likelihood only.
   # - {task: ilspgreekmedicalmcqa,   form: A, shots: 15, batch: 2}
   # Native exams (INCLUDE) and grammatical minimal pairs (MultiBLiMP), from upstream lm-eval: the right kind of test,
-  # but not yet run on enough models to know how well they separate them.
+  # but not yet run on enough models to know how well they separate them. Log-likelihood only.
   # - {task: include_base_44_greek_few_shot_og, form: A, shots: 5,  batch: 4}
   # - {task: multiblimp_ell,         form: A, shots: 0,  batch: 8}
