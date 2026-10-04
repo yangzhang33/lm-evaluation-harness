@@ -53,6 +53,10 @@ runs:
   # compare only at the same cap: use one of the two lines for all the models you compare.
   - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 3072}
   # - {task: greekmmlu_gen_boxed,    form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
+  # The same on a raw prompt: the question as plain text, and the model continues it (64 tokens, the task's own cap).
+  # No chat template, so no think block to open or close. This is the line for a base model that has no chat template
+  # or does not follow the one it ships with; the two lines above are skipped or meaningless for it (see below).
+  # - {task: greekmmlu_gen_boxed,    form: B, shots: 0,  batch: 8}
 
   # ---- Reading: Belebele, the model writes the option letter. ------------------------------------------------------
   # Passages translated by professionals. 5 exemplars show the answer format. May saturate for large models.
@@ -73,10 +77,15 @@ runs:
   # The cap is set because lm-eval's default 256 tokens cut Greek chain-of-thought answers off.
   # - {task: ilspgreekmgsm,            form: D, shots: 8,  batch: 8, template: chat, max_gen_toks: 2048}
 
-  # ---- For a base model that does not follow its chat template: the same lines as raw completion. ------------------
-  # Uncomment them and read such a model from these instead of from the chat lines above. (A model without a chat
-  # template skips the chat lines by itself. There is no thinking on a raw prompt.)
-  # - {task: greekmmlu_gen_boxed,    form: B, shots: 0,  batch: 8}
+  # ---- For a base model: the other lines as raw completion. --------------------------------------------------------
+  # What a chat or think-on line does for a model is decided by its tokenizer files, not by whether it is a base or
+  # a chat model (the registry entry shows it: `turn_end`, `think`):
+  #   no chat template                        chat and think-on lines are skipped: only raw lines run
+  #   a chat template without a think block   chat lines run with the template; think-on lines are skipped
+  #   a chat template with a think block      both run: the block is forced closed, or left open
+  # The driver cannot tell whether a base model follows the template it ships with. If it does not (it repeats the
+  # instruction, or writes nothing), delete `turn_end` from its registry entry, so that the chat lines are skipped,
+  # and read it from the raw lines: uncomment these and the GreekMMLU one above.
   # - {task: belebele_ell_Grek_gen,  form: B, shots: 5,  batch: 8}
   # - {task: ilspgreekflores_en_el,  form: C, shots: 0,  batch: 8}
   # - {task: ilspgreekflores_el_en,  form: C, shots: 0,  batch: 8}
