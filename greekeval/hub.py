@@ -28,6 +28,8 @@ def local_path(p: str, revision: str | None = None, download: bool = False,
         return os.path.abspath(proj(p))
     from huggingface_hub import snapshot_download
     from huggingface_hub.errors import GatedRepoError, LocalEntryNotFoundError, RepositoryNotFoundError
+    if os.environ.get("HF_HUB_OFFLINE", "").lower() in ("1", "true", "yes", "on"):
+        download = False       # offline: the cache is all there is. Asking the Hub about a pinned commit raises instead
     try:
         return snapshot_download(p, revision=revision, local_files_only=not download, allow_patterns=allow_patterns)
     except GatedRepoError:
@@ -36,9 +38,13 @@ def local_path(p: str, revision: str | None = None, download: bool = False,
         raise SystemExit(f"{p}: no such model on the Hub (or a private one: log in first), and no such directory under "
                          f"the project root ({proj(p)})")
     except LocalEntryNotFoundError:
-        why = "HF_HUB_OFFLINE is set" if os.environ.get("HF_HUB_OFFLINE") else "the Hub cannot be reached"
-        if not download:
+        if os.environ.get("HF_HUB_OFFLINE"):
+            why = "HF_HUB_OFFLINE is set: unset it to let the driver download the model"
+        elif not download:
             why = "it has not been downloaded yet (the driver downloads it before the first run)"
-        raise SystemExit(f"{p} is not in the local HF cache and {why}")
+        else:
+            why = "the Hub cannot be reached"
+        at = f" at revision {revision}" if revision else ""
+        raise SystemExit(f"{p}{at} is not in the local HF cache and {why}")
     except Exception as e:  # noqa: BLE001  e.g. an incomplete snapshot in offline mode
         raise SystemExit(f"{p}: {type(e).__name__}: {e}")

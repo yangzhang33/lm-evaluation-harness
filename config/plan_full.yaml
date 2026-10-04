@@ -6,7 +6,7 @@
 #
 # One line = one task under one protocol = one lm-eval call = one output folder, named after the settings:
 #
-#     <runs>/eval/<model>/<task>__fs<shots>__raw
+#     <runs>/eval/<model>/<task>__fs<shots>__raw[__cap<N>]            (the cap: generative tasks only)
 #     <runs>/eval/<model>/<task>__fs<shots>__chat__think-off__cap<N>
 #     <runs>/eval/<model>/<task>__fs<shots>__chat__think-on__cap<N>
 #
@@ -18,6 +18,9 @@
 #                 B  multiple choice, the model writes the option letter
 #                 C  open-ended generation, scored by rule checkers or against references
 #                 D  reasoning (chain of thought), scored on the final answer
+#                 It says what kind of run the line is. The driver checks it against the task (A must be a
+#                 log-likelihood task; B, C and D a generative one) and uses it for one thing: the batch size of A
+#                 and B lines (see `batch`). It is not in the folder name and changes nothing else.
 #   shots         few-shot exemplars (lm-eval --num_fewshot)
 #   batch         batch size for a 4B model on a 48 GB card; for A and B the model's `mcq_batch` policy applies on top
 #   template      chat = the model's own chat template, and the generation stops at its turn-end token. Written on

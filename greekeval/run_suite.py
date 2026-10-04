@@ -246,6 +246,7 @@ def main() -> None:
     # drivers on the same line would both run it and leave two results files
     writing = lambda: {d["out"]: d["pid"] for d in live_drivers() if d["out"]}
     listed = writing() if args.list else {}
+    failed = []
     for m in args.models:
         for r in plan:
             name = run_name(r["task"], r["shots"], r["template"], r["think"], r["cap"], args.limit)
@@ -283,11 +284,15 @@ def main() -> None:
             res = subprocess.run(cmd, cwd=HARNESS)
             status = "ok" if res.returncode == 0 else f"FAILED rc={res.returncode}"
             print(f"[{status}] {m}/{name} in {(time.time()-t0)/60:.1f} min", flush=True)
+            if res.returncode:
+                failed.append(f"{m}/{name}")
             if res.returncode == 0:      # the name was built before the run; the results must give the same one
                 wrong = setting_diffs(out_dir, cmd, MODELS[m].get("think"))
                 if wrong:
                     print(f"[check] {m}/{name}: {'; '.join(wrong)}. The folder name does not describe its results: "
                           "rename it or delete it", flush=True)
+    if failed:        # the other lines were still made; the exit code tells a script that something is missing
+        raise SystemExit(f"{len(failed)} run(s) failed: {' '.join(failed)}")
 
 
 if __name__ == "__main__":

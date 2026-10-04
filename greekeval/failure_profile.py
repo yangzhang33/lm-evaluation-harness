@@ -219,7 +219,12 @@ def main() -> None:
         for key, (task, f) in find_samples(proj(path)).items():
             if args.tasks and task not in args.tasks:
                 continue
-            rows = [json.loads(line) for line in open(f, encoding="utf-8")]
+            rows, seen = [], set()
+            for line in open(f, encoding="utf-8"):      # one line per filter: count each document once
+                row = json.loads(line)
+                if row.get("doc_id") not in seen:
+                    seen.add(row.get("doc_id"))
+                    rows.append(row)
             if not rows:
                 continue
             for row in rows:

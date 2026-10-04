@@ -245,8 +245,8 @@ def register(spec: str, key: str | None = None, revision: str | None = None, dry
     for w in warn:
         print(f"  WARNING: {w}")
     if entry.get("turn_end"):
-        print("  Not checked here: whether the model follows its chat template. A base model may not; then set "
-              "`judge: false`.", flush=True)
+        print("  Not checked here: whether the model follows its chat template. A base model may not; then delete "
+              "`turn_end` from the entry (the driver skips the chat lines) and set `judge: false`.", flush=True)
     if dry_run:
         return key, entry
 

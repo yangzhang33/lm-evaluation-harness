@@ -160,6 +160,8 @@ Install: see [`README.md`](README.md). Datasets, and models given by a Hub id, d
 *type*: **MCQ** = the harness ranks the log-likelihood of the candidates, the model generates nothing; **gen** = the model
 generates text that is then scored. *prompt*: **raw** = plain few-shot completion (what published Greek numbers use);
 **chat** = `--apply_chat_template` (needed for instruct models on gen tasks — without it they emit EOS and score ≈0).
+The column gives the prompt of the task's first line in the full plan; the generative tasks have a line for the other
+prompt too, and the default plan runs `greekmmlu_gen_boxed` with the chat template.
 *shots* = the setting used in this project (ILSP's protocol where they publish one).
 
 ### Built in the fork

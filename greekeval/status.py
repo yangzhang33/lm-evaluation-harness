@@ -112,7 +112,7 @@ def render(plan: list[dict], known: set[str], runs_root: str, limit: int | None 
         done = sum(states.get(n) == "ok" for n in names)
         other = sum(1 for run, s in states.items() if run not in names and s == "ok")
         rows.append((m, f"{done}/{done + len(todo) + sum(states.get(n) in ('partial', 'dup', 'running') for n in names)}",
-                     str(len(todo)), str(sum(s == "running" for s in states.values())), str(other)))
+                     str(len(todo)), str(sum(states.get(n) == "running" for n in names)), str(other)))
     w = max([len(r[0]) for r in rows] + [5]) + 1
     head = "model".ljust(w) + "plan done".rjust(11) + "to do".rjust(7) + "running".rjust(9) + "other runs".rjust(12)
     lines = [head, "-" * len(head)] + [m.ljust(w) + a.rjust(11) + b.rjust(7) + c.rjust(9) + d.rjust(12) for m, a, b, c, d in rows]
