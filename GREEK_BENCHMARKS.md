@@ -131,8 +131,10 @@ Rules:
    `python -m greekeval.migrate_layout <folder> --dst runs/eval`, which names each run from its results file; `status`
    reports any folder whose name and results disagree.
 6. Write nothing else inside `runs/eval/<model>/`. Next to the model folders, `runs/eval/` holds `logs/` (the driver's
-   output, when you redirect it there) and the generated tables (`summary*.csv/md`, `STATUS.md`, `profile_*.json`). After a run,
-   `python -m greekeval.export_scores` rewrites `reports/eval_results/all_scores.csv` from these folders.
+   output, when you redirect it there) and the generated tables (`summary*.csv/md`, `STATUS.md`, `profile_*.json`).
+7. **Nothing has to be recorded after a run.** The result folders are the record: `--list` and `status` read what
+   is done from them, and the score tables are made from them when you want one (`export_scores`, `collect`). The
+   toolkit keeps no list of models or of past runs, so it works the same on a machine that has none.
 
 Across machines, two things must be identical for two runs to land in the same cell of the table: the `<model>` key
 and the run name. The sanitized path and the timestamps may differ. The layout says where a number goes, not that

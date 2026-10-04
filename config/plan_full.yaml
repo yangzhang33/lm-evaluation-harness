@@ -68,11 +68,11 @@ runs:
   # ---- C and D. Open-ended and reasoning, chat template, think block closed. --------------------------------------
   - {task: ilspgreekifeval,          form: C, shots: 0,  batch: 8, template: chat}
   - {task: ifeval,                   form: C, shots: 0,  batch: 8, template: chat}
-  # Civics and FLORES into Greek run at the tasks' own 100 tokens: the cap of the results made so far, kept so that
-  # new runs compare with them. It is too small. A Civics reference is 130 words in the median, 170 to 500 tokens
-  # depending on the tokenizer, and some tokenizers need more than 100 tokens for a third of the FLORES sentences in
-  # Greek, so a cap100 score partly compares tokenizers. The commented lines have the caps that hold a
-  # reference-length answer for every tokenizer tried (2,048 and 256); to switch, swap the comment marks and re-run
+  # Civics and FLORES into Greek run at the tasks' own 100 tokens, as their authors set them. It is too small. A
+  # Civics reference is 130 words in the median, 170 to 500 tokens depending on the tokenizer, and some tokenizers
+  # need more than 100 tokens for a third of the FLORES sentences in Greek, so a cap100 score partly compares
+  # tokenizers. The commented lines have the caps that hold a reference-length answer for every tokenizer tried
+  # (2,048 and 256). Scores compare only at the same cap: to switch, swap the comment marks and use the new line for
   # every model you compare. English output fits in 100.
   - {task: ilspgreekcivicsqa,        form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 100}
   # - {task: ilspgreekcivicsqa,      form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 2048}
@@ -104,7 +104,7 @@ runs:
   # 3,072 tokens hold the reasoning and the answer; lm-eval strips the reasoning before scoring. When the block never
   # closes, the reasoning itself is scored. Compare each with the think-off line of the same task above. For B prefer
   # 0-shot: exemplars show direct answers, which invite the model to skip thinking.
-  # 3,072 is the cap of the results made so far, kept so that new runs compare with them. For 0-shot GreekMMLU it is
+  # Scores compare only at the same cap, so one value is used for every think-on line. For 0-shot GreekMMLU it is
   # too small for a chat-tuned model, which can reason for thousands of tokens on one question: a quarter of the
   # answers were cut in mid-reasoning (not loops). The commented line has 8,192, where what is still cut is mostly
   # loops; a batch runs until its longest answer ends, so it is slow (give it a larger `--batch_size` if memory allows).

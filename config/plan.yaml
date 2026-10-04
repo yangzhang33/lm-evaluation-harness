@@ -46,11 +46,11 @@ runs:
   # prompt asks for the letter inside \boxed{}. A chat-tuned model explains before it answers, hence the cap.
   - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, max_gen_toks: 1024}
   # The same with the think block open: the model reasons first, and lm-eval scores what follows the reasoning. A
-  # model without a think block skips this line. 3,072 tokens for the reasoning and the answer is the cap of the
-  # results made so far, kept so that new runs compare with them. It is too small for a chat-tuned model, which can
-  # reason for thousands of tokens on one question: a quarter of the answers were cut in mid-reasoning. The commented
-  # line has 8,192, where what is still cut is mostly loops; it is far slower, since a batch runs until its longest
-  # answer ends (give it a larger `--batch_size` if memory allows).
+  # model without a think block skips this line. 3,072 tokens hold the reasoning and the answer. That is too small
+  # for a chat-tuned model, which can reason for thousands of tokens on one question: a quarter of the answers were
+  # cut in mid-reasoning. The commented line has 8,192, where what is still cut is mostly loops; it is far slower,
+  # since a batch runs until its longest answer ends (give it a larger `--batch_size` if memory allows). Scores
+  # compare only at the same cap: use one of the two lines for all the models you compare.
   - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 3072}
   # - {task: greekmmlu_gen_boxed,    form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
 
@@ -60,9 +60,9 @@ runs:
 
   # ---- Writing and using Greek. Think block closed. ----------------------------------------------------------------
   # FLORES: sentences translated by professionals. Into Greek scores the Greek the model writes, out of Greek what it
-  # understood. Read chrF. Both run at the task's own 100 tokens, the cap of the results made so far, kept so that
-  # new runs compare with them. Into Greek that is too small for some tokenizers, which need more than 100 tokens
-  # for a third of the sentences; the commented line has 256, which holds every sentence for every tokenizer tried.
+  # understood. Read chrF. Both run at the task's own 100 tokens. Into Greek that is too small for some tokenizers,
+  # which need more than 100 tokens for a third of the sentences; the commented line has 256, which holds every
+  # sentence for every tokenizer tried. Scores compare only at the same cap: use one line for all the models.
   # - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, template: chat}
   # - {task: ilspgreekflores_en_el,  form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}
   # - {task: ilspgreekflores_el_en,    form: C, shots: 0,  batch: 8, template: chat}

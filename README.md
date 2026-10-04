@@ -12,14 +12,15 @@ python -c "import nltk; nltk.download('punkt_tab')" && pip install -e . --no-dep
 
 python -m greekeval.run_suite --gpu 0 --models some-org/some-model --limit 1 --runs runs/smoke   # a smoke test first
 python -m greekeval.run_suite --gpu 0 --models some-org/some-model                                # the default plan: the lines switched on in config/plan.yaml
-python -m greekeval.export_scores                                                                 # -> reports/eval_results/all_scores.csv
+python -m greekeval.export_scores                                                                 # when you want a table: every score -> reports/eval_results/all_scores.csv
 ```
 
 The model can be a Hugging Face Hub id or a local directory. The first run downloads it, writes its entry into
 `config/models.yaml` and prints how each setting was derived; check them once (see "Model registry"). What runs is
 the uncommented lines of `config/plan.yaml`, a short selection of benchmarks (see "Plan"; `--plan plan_full.yaml` runs
 everything; `--list` shows what a call would make without running it). Each run lands in its own folder under
-`runs/eval/<model>/`, named after its settings (see "Output format").
+`runs/eval/<model>/`, named after its settings (see "Output format"). Those folders are the record: nothing else
+has to be updated after a run, and the tools need no earlier results to work.
 
 ## Docs
 
