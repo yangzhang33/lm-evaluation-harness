@@ -46,9 +46,13 @@ runs:
   # prompt asks for the letter inside \boxed{}. A chat-tuned model explains before it answers, hence the cap.
   - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, max_gen_toks: 1024}
   # The same with the think block open: the model reasons first, and lm-eval scores what follows the reasoning. A
-  # model without a think block skips this line. 8,192 tokens hold the reasoning and the answer; a batch runs until
-  # its longest answer ends, so this is the slowest line: give it a larger batch (`--batch_size`) if memory allows.
-  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
+  # model without a think block skips this line. 3,072 tokens for the reasoning and the answer is the cap of the
+  # results made so far, kept so that new runs compare with them. It is too small for a chat-tuned model, which can
+  # reason for thousands of tokens on one question: a quarter of the answers were cut in mid-reasoning. The commented
+  # line has 8,192, where what is still cut is mostly loops; it is far slower, since a batch runs until its longest
+  # answer ends (give it a larger `--batch_size` if memory allows).
+  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 3072}
+  # - {task: greekmmlu_gen_boxed,    form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
 
   # ---- Reading: Belebele, the model writes the option letter. ------------------------------------------------------
   # Passages translated by professionals. 5 exemplars show the answer format. May saturate for large models.
@@ -56,9 +60,11 @@ runs:
 
   # ---- Writing and using Greek. Think block closed. ----------------------------------------------------------------
   # FLORES: sentences translated by professionals. Into Greek scores the Greek the model writes, out of Greek what it
-  # understood. Read chrF. Into Greek needs the cap set: the task's own 100 tokens cut Greek sentences short for some
-  # tokenizers.
-  - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}
+  # understood. Read chrF. Both run at the task's own 100 tokens, the cap of the results made so far, kept so that
+  # new runs compare with them. Into Greek that is too small for some tokenizers, which need more than 100 tokens
+  # for a third of the sentences; the commented line has 256, which holds every sentence for every tokenizer tried.
+  - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, template: chat}
+  # - {task: ilspgreekflores_en_el,  form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}
   - {task: ilspgreekflores_el_en,    form: C, shots: 0,  batch: 8, template: chat}
   # IFEval: instructions in Greek with constraints that rule checkers verify (length, format, words to use or to
   # avoid). It moves independently of the knowledge scores.
@@ -72,7 +78,7 @@ runs:
   # template skips the chat lines by itself. There is no thinking on a raw prompt.)
   # - {task: greekmmlu_gen_boxed,    form: B, shots: 0,  batch: 8}
   # - {task: belebele_ell_Grek_gen,  form: B, shots: 5,  batch: 8}
-  # - {task: ilspgreekflores_en_el,  form: C, shots: 0,  batch: 8, max_gen_toks: 256}
+  # - {task: ilspgreekflores_en_el,  form: C, shots: 0,  batch: 8}
   # - {task: ilspgreekflores_el_en,  form: C, shots: 0,  batch: 8}
   # - {task: ilspgreekifeval,        form: C, shots: 0,  batch: 8}
   # - {task: ilspgreekmgsm,          form: D, shots: 8,  batch: 8, max_gen_toks: 2048}

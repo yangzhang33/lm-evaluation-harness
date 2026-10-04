@@ -44,7 +44,7 @@ without one, or one fine-tuned to close the block at once, only the first two ro
 |---|---|---|---|---|
 | **no template** — the default for a base model | raw | none | — | `<task>__fs<N>__raw__cap<N>` |
 | **think off** (forced) — the campaign protocol | chat | closed, empty | Qwen `"enable_thinking": false`; K2 `"chat_template_suffix": "</ifm\|think>"` | `<task>__fs<N>__chat__think-off__cap<N>` |
-| **think on** (forced) | chat | open; the cap holds reasoning + answer: 3,072 new tokens, 8,192 for 0-shot GreekMMLU | Qwen `"enable_thinking": true, "think_end_token": "</think>"`; K2 no suffix, `"think_end_token": "</ifm\|think>"` | `<task>__fs<N>__chat__think-on__cap<N>` |
+| **think on** (forced) | chat | open; the cap holds reasoning + answer: 3,072 new tokens (the plan also has an 8,192 line for 0-shot GreekMMLU, commented out) | Qwen `"enable_thinking": true, "think_end_token": "</think>"`; K2 no suffix, `"think_end_token": "</ifm\|think>"` | `<task>__fs<N>__chat__think-on__cap<N>` |
 
 A model that has no think block and runs with its chat template is filed as `think-off`: for it, as for the others,
 the answer starts right after the template.
