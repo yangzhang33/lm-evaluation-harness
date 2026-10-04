@@ -84,4 +84,7 @@ def verify(d: str) -> bool:
 
 
 if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__.strip())
+        sys.exit(0 if len(sys.argv) > 1 else 2)
     sys.exit(0 if all([verify(d) for d in sys.argv[1:]]) else 1)

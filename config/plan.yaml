@@ -56,22 +56,22 @@ runs:
 
   # ---- Reading: Belebele, the model writes the option letter. ------------------------------------------------------
   # Passages translated by professionals. 5 exemplars show the answer format. May saturate for large models.
-  - {task: belebele_ell_Grek_gen,    form: B, shots: 5,  batch: 8, template: chat}
+  # - {task: belebele_ell_Grek_gen,    form: B, shots: 5,  batch: 8, template: chat}
 
   # ---- Writing and using Greek. Think block closed. ----------------------------------------------------------------
   # FLORES: sentences translated by professionals. Into Greek scores the Greek the model writes, out of Greek what it
   # understood. Read chrF. Both run at the task's own 100 tokens, the cap of the results made so far, kept so that
   # new runs compare with them. Into Greek that is too small for some tokenizers, which need more than 100 tokens
   # for a third of the sentences; the commented line has 256, which holds every sentence for every tokenizer tried.
-  - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, template: chat}
+  # - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, template: chat}
   # - {task: ilspgreekflores_en_el,  form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}
-  - {task: ilspgreekflores_el_en,    form: C, shots: 0,  batch: 8, template: chat}
+  # - {task: ilspgreekflores_el_en,    form: C, shots: 0,  batch: 8, template: chat}
   # IFEval: instructions in Greek with constraints that rule checkers verify (length, format, words to use or to
   # avoid). It moves independently of the knowledge scores.
-  - {task: ilspgreekifeval,          form: C, shots: 0,  batch: 8, template: chat}
+  # - {task: ilspgreekifeval,          form: C, shots: 0,  batch: 8, template: chat}
   # MGSM: math word problems, the reasoning written out in Greek. 250 items: cheap, and worth a few points of noise.
   # The cap is set because lm-eval's default 256 tokens cut Greek chain-of-thought answers off.
-  - {task: ilspgreekmgsm,            form: D, shots: 8,  batch: 8, template: chat, max_gen_toks: 2048}
+  # - {task: ilspgreekmgsm,            form: D, shots: 8,  batch: 8, template: chat, max_gen_toks: 2048}
 
   # ---- For a base model that does not follow its chat template: the same lines as raw completion. ------------------
   # Uncomment them and read such a model from these instead of from the chat lines above. (A model without a chat

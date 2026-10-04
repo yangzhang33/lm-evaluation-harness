@@ -6,7 +6,8 @@ background, protocol trade-offs and every known pitfall are in [`GREEK_EVAL.md`]
 
 ## At a glance
 
-**24 tasks** are run (21 Greek, 3 English guards), in four forms. A *task* is one lm-eval task name; `greekmmlu`,
+The full plan (`config/plan_full.yaml`) runs **24 tasks** (21 Greek, 3 English guards), in four forms; the default
+plan is a selection from them. A *task* is one lm-eval task name; `greekmmlu`,
 `ilspgreekmmlu` and `mmlu` aggregate their subjects and count once. `greekmmlu` runs at 0 and 5 shots, so the 24 tasks
 make 25 task × shot settings: 10 at 0-shot, 10 at 5-shot, 5 at other counts.
 
@@ -142,8 +143,8 @@ The simplest way to comply is the driver, which builds every path and flag from 
 ```bash
 python -m greekeval.run_suite --list --models <key>                              # every line: its folder name, DONE / todo / skip / STALE
 python -m greekeval.run_suite --gpu 0 --models <key>                             # make them all (skips what is done)
-python -m greekeval.run_suite --gpu 0 --models <key> --tasks greekmmlu ilspgreekmgsm   # only the lines of these tasks
-python -m greekeval.run_suite --dp 2 --models <key> --tasks greekmmlu_gen_boxed__fs0__chat  # one line, over both GPUs
+python -m greekeval.run_suite --dp 2 --models <key> --tasks greekmmlu_gen_boxed__fs0__chat__think-off   # one line, over both GPUs
+python -m greekeval.run_suite --gpu 0 --models <key> --plan plan_full.yaml --tasks greekmmlu ilspgreekmgsm   # from the full plan, only the lines of these tasks
 python -m greekeval.run_suite --gpu 0 --models <key> --plan plan_full.yaml       # the full plan instead of the short one
 python -m greekeval.run_suite --gpu 0 --models <key> --limit 1 --runs runs/smoke # smoke test
 ```

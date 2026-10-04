@@ -2,12 +2,13 @@
 
     python -m greekeval.run_suite --list --models <key>                        # every run: its folder, done or todo
     python -m greekeval.run_suite --gpu 0 --models <key> [<key> ...]           # make the runs of the plan
-    python -m greekeval.run_suite --gpu 0 --models <key> --tasks greekmmlu ilspgreekmgsm   # only these tasks
+    python -m greekeval.run_suite --gpu 0 --models <key> --plan plan_full.yaml --tasks greekmmlu ilspgreekmgsm   # the full plan, only these tasks
     python -m greekeval.run_suite --gpu 0 --models org/name [key=/path/to/model]   # a model not in the registry yet
     python -m greekeval.run_suite --gpu 0 --models <key> --limit 1 --runs runs/smoke   # smoke test, 1 item per task or subject
 
 What runs is decided by a plan file in config/ next to this package: one line per task and protocol; comment out
-what you do not want. The default, plan.yaml, is a short selection; --plan plan_full.yaml is every run there is. Models come from the registry (models.py).
+what you do not want. The default, plan.yaml, is a short selection; --plan plan_full.yaml is every run there is.
+Models come from the registry (models.py).
 Each run lands in <runs>/eval/<model>/<run name>/, the name built from the settings (task, shots, raw or chat, think
 on or off, generation cap, item limit; see plan.py). A run whose folder already holds a results json is skipped, so
 a campaign is resumed by running the same command again.
@@ -195,7 +196,8 @@ def main() -> None:
     ap.add_argument("--tasks", nargs="+", metavar="TASK",
                     help="only the plan lines of these tasks (default: every line that is not commented out). A task "
                          "name selects all its lines; a run name as --list prints it, or its beginning "
-                         "(greekmmlu__fs5, ilspgreekmgsm__fs8__chat__think-off), selects fewer")
+                         "(greekmmlu_gen_boxed__fs0__chat__think-off), selects fewer. Only lines that are not commented out "
+                         "can be selected")
     ap.add_argument("--runs", default="runs", help="folder that holds eval/ (default: runs)")
     ap.add_argument("--limit", type=int, help="first N items per task (per subject for a task made of subjects), for smoke tests; needs a "
                                               "--runs other than runs. Pass the same --limit and --runs to --list")
