@@ -2,5 +2,6 @@ include: _default_greekmmlu_template_yaml
 tag: greeklishmmlu_fixed_stem_tasks
 task: greeklishmmlu_fixed_computer_science_professional
 task_alias: Computer Science_Professional
+dataset_name: Computer_Science_Professional
 dataset_kwargs:
   subject: Computer_Science_Professional

@@ -1,4 +1,7 @@
-"""GreekMMLU in Greeklish (fixed spelling): prompt, choices and the local data loader. See README.md."""
+"""
+Greek MMLU in Greeklish (fixed spelling): utility functions for formatting questions and choices, and the local data loader.
+Same as ../greekmmlu/utils.py except for the prompt, the subject names and the labels (Latin script).
+"""
 
 PROMPT = "Afto einai mia erotisi {}. Epilekse ti sosti apantisi!\n\nErotisi: {}\n{}\n\n Apantisi:"
 
@@ -38,7 +41,6 @@ subjects_gr = {
 }
 
 
-
 # Latin choice labels (by position)
 LABELS = ["A.", "B.", "C.", "D."]
 
@@ -46,43 +48,42 @@ LABELS = ["A.", "B.", "C.", "D."]
 def doc_to_text(doc):
     """
     Format the question with choices for Greek MMLU.
-    
+
     Args:
         doc: Dictionary with 'question' and 'choices' fields
-        
+
     Returns:
         Formatted question string
     """
     question = doc["question"]
     choices = doc["choices"]
     subject = doc["subject"]
-    
+
     # Convert English subject to Greek
     subject_gr = subjects_gr.get(subject, subject)
-    
-    # Format choices with Greek labels
+
+    # Format choices with Latin labels
     formatted_choices = []
     for i, choice in enumerate(choices):
         formatted_choices.append(f"{LABELS[i]} {choice}")
-    
+
     choices_text = "\n".join(formatted_choices)
-    
+
     return PROMPT.format(subject_gr, question, choices_text)
 
 
 def doc_to_choice(doc):
     """
     Extract choice labels based on number of choices.
-    
+
     Args:
         doc: Dictionary with 'choices' field
-        
+
     Returns:
         List of choice labels (e.g., ['A', 'B', 'C', 'D'])
     """
     num_choices = len(doc["choices"])
     return [LABELS[i][0] for i in range(num_choices)]
-
 
 def load_dataset(subject, **kwargs):
     """The subject's dev and test splits from the parquet files shipped beside this file (no download)."""

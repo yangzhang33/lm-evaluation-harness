@@ -2,5 +2,6 @@ include: _default_greekmmlu_template_yaml
 tag: greeklishmmlu_noisy_social_sciences_tasks
 task: greeklishmmlu_noisy_geography_secondary_school
 task_alias: Geography_Secondary_School
+dataset_name: Geography_Secondary_School
 dataset_kwargs:
   subject: Geography_Secondary_School

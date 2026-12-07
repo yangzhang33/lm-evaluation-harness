@@ -2,5 +2,6 @@ include: _default_greekmmlu_template_yaml
 tag: greeklishmmlu_noisy_humanities_tasks
 task: greeklishmmlu_noisy_art_university
 task_alias: Art_University
+dataset_name: Art_University
 dataset_kwargs:
   subject: Art_University

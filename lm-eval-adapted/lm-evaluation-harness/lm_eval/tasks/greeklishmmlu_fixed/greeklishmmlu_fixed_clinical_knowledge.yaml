@@ -2,5 +2,6 @@ include: _default_greekmmlu_template_yaml
 tag: greeklishmmlu_fixed_stem_tasks
 task: greeklishmmlu_fixed_clinical_knowledge
 task_alias: Clinical Knowledge
+dataset_name: Clinical_Knowledge
 dataset_kwargs:
   subject: Clinical_Knowledge

@@ -2,5 +2,6 @@ include: _default_greekmmlu_template_yaml
 tag: greeklishmmlu_fixed_humanities_tasks
 task: greeklishmmlu_fixed_greek_traditions
 task_alias: Greek Traditions
+dataset_name: Greek_Traditions
 dataset_kwargs:
   subject: Greek_Traditions

@@ -2,5 +2,6 @@ include: _default_greekmmlu_template_yaml
 tag: greeklishmmlu_fixed_other_tasks
 task: greeklishmmlu_fixed_general_knowledge
 task_alias: General Knowledge
+dataset_name: General_Knowledge
 dataset_kwargs:
   subject: General_Knowledge

@@ -2,5 +2,6 @@ include: _default_greekmmlu_template_yaml
 tag: greeklishmmlu_fixed_other_tasks
 task: greeklishmmlu_fixed_driving_rules
 task_alias: Driving Rules
+dataset_name: Driving_Rules
 dataset_kwargs:
   subject: Driving_Rules

@@ -2,5 +2,6 @@ include: _default_greekmmlu_template_yaml
 tag: greeklishmmlu_noisy_social_sciences_tasks
 task: greeklishmmlu_noisy_management_professional
 task_alias: Management_Professional
+dataset_name: Management_Professional
 dataset_kwargs:
   subject: Management_Professional

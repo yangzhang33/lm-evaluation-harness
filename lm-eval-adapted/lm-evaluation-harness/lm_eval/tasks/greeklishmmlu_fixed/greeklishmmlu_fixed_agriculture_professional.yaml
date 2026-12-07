@@ -2,5 +2,6 @@ include: _default_greekmmlu_template_yaml
 tag: greeklishmmlu_fixed_stem_tasks
 task: greeklishmmlu_fixed_agriculture_professional
 task_alias: Agriculture_Professional
+dataset_name: Agriculture_Professional
 dataset_kwargs:
   subject: Agriculture_Professional

@@ -2,5 +2,6 @@ include: _default_greekmmlu_template_yaml
 tag: greeklishmmlu_fixed_stem_tasks
 task: greeklishmmlu_fixed_agriculture_university
 task_alias: Agriculture_University
+dataset_name: Agriculture_University
 dataset_kwargs:
   subject: Agriculture_University

@@ -2,5 +2,6 @@ include: _default_greekmmlu_template_yaml
 tag: greeklishmmlu_noisy_stem_tasks
 task: greeklishmmlu_noisy_civil_engineering
 task_alias: Civil Engineering
+dataset_name: Civil_Engineering
 dataset_kwargs:
   subject: Civil_Engineering

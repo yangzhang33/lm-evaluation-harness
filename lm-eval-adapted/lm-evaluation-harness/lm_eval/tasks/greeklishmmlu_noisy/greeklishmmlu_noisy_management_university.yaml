@@ -2,5 +2,6 @@ include: _default_greekmmlu_template_yaml
 tag: greeklishmmlu_noisy_social_sciences_tasks
 task: greeklishmmlu_noisy_management_university
 task_alias: Management_University
+dataset_name: Management_University
 dataset_kwargs:
   subject: Management_University

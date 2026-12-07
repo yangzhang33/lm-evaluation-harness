@@ -2,5 +2,6 @@ include: _default_greekmmlu_template_yaml
 tag: greeklishmmlu_fixed_humanities_tasks
 task: greeklishmmlu_fixed_world_religions
 task_alias: World Religions
+dataset_name: World_Religions
 dataset_kwargs:
   subject: World_Religions

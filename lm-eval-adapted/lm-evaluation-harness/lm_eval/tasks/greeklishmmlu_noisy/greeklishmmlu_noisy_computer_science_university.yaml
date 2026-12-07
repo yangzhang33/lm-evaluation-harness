@@ -2,5 +2,6 @@ include: _default_greekmmlu_template_yaml
 tag: greeklishmmlu_noisy_stem_tasks
 task: greeklishmmlu_noisy_computer_science_university
 task_alias: Computer Science_University
+dataset_name: Computer_Science_University
 dataset_kwargs:
   subject: Computer_Science_University

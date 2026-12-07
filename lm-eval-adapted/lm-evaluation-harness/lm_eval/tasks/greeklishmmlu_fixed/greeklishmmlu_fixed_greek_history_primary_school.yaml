@@ -2,5 +2,6 @@ include: _default_greekmmlu_template_yaml
 tag: greeklishmmlu_fixed_humanities_tasks
 task: greeklishmmlu_fixed_greek_history_primary_school
 task_alias: Greek History_Primary_School
+dataset_name: Greek_History_Primary_School
 dataset_kwargs:
   subject: Greek_History_Primary_School

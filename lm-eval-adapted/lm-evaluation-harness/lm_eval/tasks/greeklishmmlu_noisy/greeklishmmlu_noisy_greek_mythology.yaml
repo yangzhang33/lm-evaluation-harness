@@ -2,5 +2,6 @@ include: _default_greekmmlu_template_yaml
 tag: greeklishmmlu_noisy_humanities_tasks
 task: greeklishmmlu_noisy_greek_mythology
 task_alias: Greek Mythology
+dataset_name: Greek_Mythology
 dataset_kwargs:
   subject: Greek_Mythology
