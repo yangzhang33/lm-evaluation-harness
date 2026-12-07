@@ -1,0 +1,6 @@
+include: _default_greekmmlu_template_yaml
+tag: greeklishmmlu_fixed_humanities_tasks
+task: greeklishmmlu_fixed_greek_history_professional
+task_alias: Greek History_Professional
+dataset_kwargs:
+  subject: Greek_History_Professional

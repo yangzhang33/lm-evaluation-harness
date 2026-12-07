@@ -1,0 +1,10 @@
+aggregate_metric_list:
+-   aggregation: mean
+    metric: acc
+    weight_by_size: true
+group: greeklishmmlu_fixed
+task:
+- greeklishmmlu_fixed_social_sciences
+- greeklishmmlu_fixed_stem
+- greeklishmmlu_fixed_other
+- greeklishmmlu_fixed_humanities

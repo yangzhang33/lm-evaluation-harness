@@ -169,6 +169,7 @@ prompt too, and the default plan runs `greekmmlu_gen_boxed` with the chat templa
 | task | measures | type | scored on | result key | items | shots | prompt | source |
 |---|---|---|---|---|---:|---:|---|---|
 | `greekmmlu` | knowledge, 45 subjects | MCQ | option letter Α/Β/Γ/Δ | `acc,none` | 16,632 | 5 (and 0) | raw | native |
+| `greeklishmmlu_fixed`, `greeklishmmlu_noisy` | `greekmmlu` transliterated to Latin script (Greeklish: one fixed spelling / random real-world variants); not in the plans, run by name | MCQ | option letter A/B/C/D | `acc,none` | 16,632 each | 5 | raw | native, rule-transliterated |
 | `greekmmlu_gen` | same, model **writes** the letter | gen | first standalone letter | `exact_match,letter` (+`parsed`) | 16,632 | 5 | raw | native |
 | `greekmmlu_gen_boxed` | same, `\boxed{}` instruction for 0-shot | gen | letter inside `\boxed{}` | `exact_match,boxed` (+`parsed`) | 16,632 | 0 | raw | native |
 | `ilspgreekmmlu` | MMLU translated, 57 subjects | MCQ | option letter | `acc,none` | 14,042 | 5 | raw | MT |

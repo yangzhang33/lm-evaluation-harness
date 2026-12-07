@@ -1,0 +1,6 @@
+include: _default_greekmmlu_template_yaml
+tag: greeklishmmlu_fixed_humanities_tasks
+task: greeklishmmlu_fixed_greek_history_secondary_school
+task_alias: Greek History_Secondary_School
+dataset_kwargs:
+  subject: Greek_History_Secondary_School

@@ -1,0 +1,7 @@
+aggregate_metric_list:
+-   metric: acc
+    weight_by_size: true
+group: greeklishmmlu_noisy_other
+group_alias: other
+task:
+- greeklishmmlu_noisy_other_tasks

@@ -1,0 +1,6 @@
+include: _default_greekmmlu_template_yaml
+tag: greeklishmmlu_fixed_stem_tasks
+task: greeklishmmlu_fixed_computer_science_university
+task_alias: Computer Science_University
+dataset_kwargs:
+  subject: Computer_Science_University

@@ -1,0 +1,6 @@
+include: _default_greekmmlu_template_yaml
+tag: greeklishmmlu_fixed_social_sciences_tasks
+task: greeklishmmlu_fixed_education_professional
+task_alias: Education_Professional
+dataset_kwargs:
+  subject: Education_Professional

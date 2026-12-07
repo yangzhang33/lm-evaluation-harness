@@ -1,0 +1,6 @@
+include: _default_greekmmlu_template_yaml
+tag: greeklishmmlu_fixed_social_sciences_tasks
+task: greeklishmmlu_fixed_modern_greek_language_primary_school
+task_alias: Modern_Greek_Language_Primary_School
+dataset_kwargs:
+  subject: Modern_Greek_Language_Primary_School

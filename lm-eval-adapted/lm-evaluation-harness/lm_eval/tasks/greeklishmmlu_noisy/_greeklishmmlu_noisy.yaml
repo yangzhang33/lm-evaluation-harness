@@ -1,0 +1,10 @@
+aggregate_metric_list:
+-   aggregation: mean
+    metric: acc
+    weight_by_size: true
+group: greeklishmmlu_noisy
+task:
+- greeklishmmlu_noisy_social_sciences
+- greeklishmmlu_noisy_stem
+- greeklishmmlu_noisy_other
+- greeklishmmlu_noisy_humanities

@@ -1,0 +1,6 @@
+include: _default_greekmmlu_template_yaml
+tag: greeklishmmlu_fixed_social_sciences_tasks
+task: greeklishmmlu_fixed_accounting
+task_alias: Accounting
+dataset_kwargs:
+  subject: Accounting

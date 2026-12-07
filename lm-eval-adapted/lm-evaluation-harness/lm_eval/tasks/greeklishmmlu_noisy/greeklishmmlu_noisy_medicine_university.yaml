@@ -1,0 +1,6 @@
+include: _default_greekmmlu_template_yaml
+tag: greeklishmmlu_noisy_stem_tasks
+task: greeklishmmlu_noisy_medicine_university
+task_alias: Medicine_University
+dataset_kwargs:
+  subject: Medicine_University

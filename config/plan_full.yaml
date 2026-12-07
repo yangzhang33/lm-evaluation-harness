@@ -43,6 +43,8 @@ runs:
   - {task: ilspgreektruthfulqa_mc1,  form: A, shots: 0,  batch: 8}
   - {task: ilspgreektruthfulqa_mc2,  form: A, shots: 0,  batch: 8}
   - {task: greekmmlu,                form: A, shots: 5,  batch: 4}
+  # - {task: greeklishmmlu_fixed,    form: A, shots: 5,  batch: 4}   # GreekMMLU in Greeklish (Latin script); off by default
+  # - {task: greeklishmmlu_noisy,    form: A, shots: 5,  batch: 4}
   - {task: belebele_ell_Grek,        form: A, shots: 5,  batch: 4}
   - {task: ilspgreekasep,            form: A, shots: 5,  batch: 4}
   - {task: ilspgreekmmlu,            form: A, shots: 5,  batch: 4}

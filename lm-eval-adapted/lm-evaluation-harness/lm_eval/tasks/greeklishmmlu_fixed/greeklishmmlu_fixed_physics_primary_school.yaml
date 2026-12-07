@@ -1,0 +1,6 @@
+include: _default_greekmmlu_template_yaml
+tag: greeklishmmlu_fixed_stem_tasks
+task: greeklishmmlu_fixed_physics_primary_school
+task_alias: Physics_Primary_School
+dataset_kwargs:
+  subject: Physics_Primary_School

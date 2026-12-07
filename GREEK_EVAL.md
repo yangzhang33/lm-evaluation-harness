@@ -14,6 +14,7 @@ What is deliberately left out, and why, is listed at the end ("Not included, and
 ```
 lm-eval-adapted/lm-evaluation-harness/lm_eval/tasks/
 ├── greekmmlu/          GreekMMLU — natively sourced, upstream since PR #3581
+├── greeklishmmlu_fixed/, greeklishmmlu_noisy/   GreekMMLU in Greeklish (Latin script), data in the folders
 └── ilspgreek*/         the eleven task families added here, one directory each with its own README
 ```
 
@@ -38,6 +39,7 @@ contamination risk apply.
 |---|---|---|---|---|---|
 | `greekmmlu` | `dascim/GreekMMLU` | MCQ | 16,632 (test split; the 225 dev items are few-shot exemplars only), 45 subjects | **native** | — |
 | `greekmmlu_gen` | `dascim/GreekMMLU` | generative, writes the letter; prompt identical to `greekmmlu` | 16,632, 45 subjects | **native** | 5 |
+| `greeklishmmlu_fixed`, `greeklishmmlu_noisy` | `dascim/GreekMMLU`, transliterated by rule; data shipped in the task folders | MCQ; `greekmmlu` in Latin script (fixed spelling / random variants) | 16,632 each, 45 subjects | **native**, transliterated | 5 |
 | `greekmmlu_gen_boxed` | `dascim/GreekMMLU` | generative, `\boxed{}` letter with a format instruction | 16,632, 45 subjects | **native** | 0 |
 | `ilspgreekmmlu` | `ilsp/mmlu_greek` | MCQ | 14,042, 57 subjects | MT | 5 |
 | `ilspgreekmmlu_gen` | `ilsp/mmlu_greek` | generative, writes the letter; prompt identical to `ilspgreekmmlu` | 14,042, 57 subjects | MT | 5 |

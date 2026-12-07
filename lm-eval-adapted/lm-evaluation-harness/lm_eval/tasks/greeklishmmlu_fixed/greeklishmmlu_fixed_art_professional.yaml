@@ -1,0 +1,6 @@
+include: _default_greekmmlu_template_yaml
+tag: greeklishmmlu_fixed_humanities_tasks
+task: greeklishmmlu_fixed_art_professional
+task_alias: Art_Professional
+dataset_kwargs:
+  subject: Art_Professional

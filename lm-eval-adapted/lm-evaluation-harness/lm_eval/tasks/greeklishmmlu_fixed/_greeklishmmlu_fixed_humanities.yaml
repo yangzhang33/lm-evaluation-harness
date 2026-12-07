@@ -1,0 +1,7 @@
+aggregate_metric_list:
+-   metric: acc
+    weight_by_size: true
+group: greeklishmmlu_fixed_humanities
+group_alias: humanities
+task:
+- greeklishmmlu_fixed_humanities_tasks

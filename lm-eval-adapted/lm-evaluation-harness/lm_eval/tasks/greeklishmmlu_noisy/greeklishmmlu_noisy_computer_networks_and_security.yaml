@@ -1,0 +1,6 @@
+include: _default_greekmmlu_template_yaml
+tag: greeklishmmlu_noisy_stem_tasks
+task: greeklishmmlu_noisy_computer_networks_and_security
+task_alias: Computer Networks & Security
+dataset_kwargs:
+  subject: Computer_Networks_and_Security

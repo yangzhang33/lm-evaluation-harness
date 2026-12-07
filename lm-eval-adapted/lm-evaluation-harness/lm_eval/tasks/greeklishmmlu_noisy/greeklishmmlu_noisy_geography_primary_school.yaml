@@ -1,0 +1,6 @@
+include: _default_greekmmlu_template_yaml
+tag: greeklishmmlu_noisy_social_sciences_tasks
+task: greeklishmmlu_noisy_geography_primary_school
+task_alias: Geography_Primary_School
+dataset_kwargs:
+  subject: Geography_Primary_School

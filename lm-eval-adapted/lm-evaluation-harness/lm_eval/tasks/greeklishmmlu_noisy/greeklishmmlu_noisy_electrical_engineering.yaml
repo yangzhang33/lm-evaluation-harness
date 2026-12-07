@@ -1,0 +1,6 @@
+include: _default_greekmmlu_template_yaml
+tag: greeklishmmlu_noisy_stem_tasks
+task: greeklishmmlu_noisy_electrical_engineering
+task_alias: Electrical Engineering
+dataset_kwargs:
+  subject: Electrical_Engineering

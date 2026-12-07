@@ -1,0 +1,6 @@
+include: _default_greekmmlu_template_yaml
+tag: greeklishmmlu_noisy_other_tasks
+task: greeklishmmlu_noisy_qa_maritime_safety_and_rescue_operations
+task_alias: Maritime Safety and Rescue Operations
+dataset_kwargs:
+  subject: Maritime_Safety_and_Rescue_Operations
