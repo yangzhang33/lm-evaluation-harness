@@ -1,0 +1,4 @@
+include: _greek_ifeval_template_yaml
+task: greek_ifeval_hard
+dataset_kwargs:
+  greek_ifeval_split: hard

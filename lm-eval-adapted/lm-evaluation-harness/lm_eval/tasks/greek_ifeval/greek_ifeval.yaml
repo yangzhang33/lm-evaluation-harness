@@ -1,0 +1,2 @@
+include: _greek_ifeval_template_yaml
+task: greek_ifeval
