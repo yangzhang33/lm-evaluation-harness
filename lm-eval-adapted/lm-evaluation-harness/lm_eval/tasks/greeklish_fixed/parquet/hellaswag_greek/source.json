@@ -1,0 +1,47 @@
+{
+ "source": "ilsp/hellaswag_greek",
+ "revision": {
+  "default": "ac871418b051baaf0fe8fbd5d5f335d5fa8a1d66"
+ },
+ "configs": {
+  "default": [
+   "train",
+   "validation",
+   "test"
+  ]
+ },
+ "tasks": [
+  "ilspgreekhellaswag_greeklish_fixed"
+ ],
+ "toolkit_tasks": [
+  "ilspgreekhellaswag"
+ ],
+ "conversion": "greeklish.py fixed",
+ "splits": {
+  "default/train": {
+   "rows_source": 39825,
+   "rows": 39825,
+   "source_file": "ilsp___hellaswag_greek/default/0.0.0/ac871418b051baaf0fe8fbd5d5f335d5fa8a1d66/hellaswag_greek-train.arrow",
+   "semicolon->?": 2610,
+   "semicolon kept": 113,
+   "U+00B7->;": 25,
+   "U+00B7 kept": 1
+  },
+  "default/validation": {
+   "rows_source": 10024,
+   "rows": 10024,
+   "source_file": "ilsp___hellaswag_greek/default/0.0.0/ac871418b051baaf0fe8fbd5d5f335d5fa8a1d66/hellaswag_greek-validation.arrow",
+   "semicolon->?": 727,
+   "semicolon kept": 39,
+   "U+00B7->;": 6
+  },
+  "default/test": {
+   "rows_source": 9983,
+   "rows": 9983,
+   "source_file": "ilsp___hellaswag_greek/default/0.0.0/ac871418b051baaf0fe8fbd5d5f335d5fa8a1d66/hellaswag_greek-test.arrow",
+   "semicolon->?": 609,
+   "semicolon kept": 36,
+   "U+00B7->;": 5
+  }
+ }
+}

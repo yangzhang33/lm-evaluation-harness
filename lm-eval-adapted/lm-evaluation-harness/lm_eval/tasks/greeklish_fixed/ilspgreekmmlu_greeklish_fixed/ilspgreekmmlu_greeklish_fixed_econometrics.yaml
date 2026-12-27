@@ -1,0 +1,7 @@
+# Greeklish (fixed) copy of lm_eval/tasks/ilspgreekmmlu/ilspgreekmmlu_econometrics.yaml (greek-eval toolkit 8e854247), see ../README.md
+include: _default_template_yaml
+task: ilspgreekmmlu_greeklish_fixed_econometrics
+task_alias: econometrics
+dataset_name: econometrics
+dataset_kwargs:
+  parquet_dir: mmlu_greek/econometrics

@@ -1,0 +1,36 @@
+{
+ "source": "ilsp/mcqa_greek_asep",
+ "revision": {
+  "default": "62b7087304380efcd12b5400f5c62cdba5da17bb"
+ },
+ "configs": {
+  "default": [
+   "default"
+  ]
+ },
+ "tasks": [
+  "ilspgreekasep_greeklish_fixed"
+ ],
+ "toolkit_tasks": [
+  "ilspgreekasep"
+ ],
+ "conversion": "greeklish.py fixed",
+ "splits": {
+  "default/default": {
+   "rows_source": 2346,
+   "rows": 2346,
+   "source_file": "ilsp___mcqa_greek_asep/default/0.0.0/62b7087304380efcd12b5400f5c62cdba5da17bb/mcqa_greek_asep-default.arrow",
+   "label tokens": 9371,
+   "semicolon->?": 673,
+   "U+0384->'": 23,
+   "final semicolon->?": 204,
+   "semicolon kept": 1,
+   "enum": 0,
+   "pure": 0,
+   "xref": 0,
+   "prefix": 2346,
+   "label rows": 2346,
+   "answer_text from gold choice": 2302
+  }
+ }
+}

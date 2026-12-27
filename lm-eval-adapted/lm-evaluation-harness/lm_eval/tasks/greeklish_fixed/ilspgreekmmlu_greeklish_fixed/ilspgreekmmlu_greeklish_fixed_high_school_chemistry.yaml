@@ -1,0 +1,7 @@
+# Greeklish (fixed) copy of lm_eval/tasks/ilspgreekmmlu/ilspgreekmmlu_high_school_chemistry.yaml (greek-eval toolkit 8e854247), see ../README.md
+include: _default_template_yaml
+task: ilspgreekmmlu_greeklish_fixed_high_school_chemistry
+task_alias: high school chemistry
+dataset_name: high_school_chemistry
+dataset_kwargs:
+  parquet_dir: mmlu_greek/high_school_chemistry

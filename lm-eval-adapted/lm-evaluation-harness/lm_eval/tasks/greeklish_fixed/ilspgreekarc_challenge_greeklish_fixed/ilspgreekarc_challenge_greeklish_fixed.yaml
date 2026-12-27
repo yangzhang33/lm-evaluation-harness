@@ -1,0 +1,6 @@
+# Greeklish (fixed) copy of lm_eval/tasks/ilspgreekarc/ilspgreekarc_challenge.yaml (greek-eval toolkit 8e854247), see ../README.md
+include: _ilspgreekarc_easy_template_yaml
+task: ilspgreekarc_challenge_greeklish_fixed
+dataset_name: ARC-Challenge
+dataset_kwargs:
+  parquet_dir: arc_greek/ARC-Challenge

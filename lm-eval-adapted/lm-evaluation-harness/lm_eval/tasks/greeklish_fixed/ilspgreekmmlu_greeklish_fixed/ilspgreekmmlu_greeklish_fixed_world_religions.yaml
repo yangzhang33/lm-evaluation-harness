@@ -1,0 +1,7 @@
+# Greeklish (fixed) copy of lm_eval/tasks/ilspgreekmmlu/ilspgreekmmlu_world_religions.yaml (greek-eval toolkit 8e854247), see ../README.md
+include: _default_template_yaml
+task: ilspgreekmmlu_greeklish_fixed_world_religions
+task_alias: world religions
+dataset_name: world_religions
+dataset_kwargs:
+  parquet_dir: mmlu_greek/world_religions

@@ -1,0 +1,19 @@
+# Greeklish (fixed) copy of lm_eval/tasks/global_mmlu/full/el/_el_template_yaml (greek-eval toolkit 8e854247), see ../README.md
+custom_dataset: !function utils.load_dataset   # ../parquet/Global-MMLU_el/, shipped beside this folder
+dataset_name: el
+dataset_kwargs:
+  parquet_dir: Global-MMLU_el/el
+test_split: test
+fewshot_split: dev
+fewshot_config:
+  sampler: first_n
+output_type: multiple_choice
+doc_to_text: "{{question.strip()}}\nA. {{option_a}}\nB. {{option_b}}\nC. {{option_c}}\nD. {{option_d}}\nAnswer:"
+doc_to_choice: ["A", "B", "C", "D"]
+doc_to_target: answer
+metric_list:
+  - metric: acc
+    aggregation: mean
+    higher_is_better: true
+metadata:
+  version: 0.0

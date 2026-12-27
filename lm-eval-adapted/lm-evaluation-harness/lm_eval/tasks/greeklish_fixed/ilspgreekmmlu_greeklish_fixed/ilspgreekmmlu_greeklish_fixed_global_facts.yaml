@@ -1,0 +1,7 @@
+# Greeklish (fixed) copy of lm_eval/tasks/ilspgreekmmlu/ilspgreekmmlu_global_facts.yaml (greek-eval toolkit 8e854247), see ../README.md
+include: _default_template_yaml
+task: ilspgreekmmlu_greeklish_fixed_global_facts
+task_alias: global facts
+dataset_name: global_facts
+dataset_kwargs:
+  parquet_dir: mmlu_greek/global_facts

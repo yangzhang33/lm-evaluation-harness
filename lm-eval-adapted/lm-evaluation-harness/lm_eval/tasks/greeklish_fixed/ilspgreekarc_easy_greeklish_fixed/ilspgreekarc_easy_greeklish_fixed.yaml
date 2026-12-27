@@ -1,0 +1,25 @@
+# Greeklish (fixed) copy of lm_eval/tasks/ilspgreekarc/ilspgreekarc_easy.yaml (greek-eval toolkit 8e854247), see ../README.md
+tag:
+  - ilspgreekarc_greeklish_fixed
+task: ilspgreekarc_easy_greeklish_fixed
+custom_dataset: !function utils.load_dataset   # ../parquet/arc_greek/, shipped beside this folder
+dataset_name: ARC-Easy
+dataset_kwargs:
+  parquet_dir: arc_greek/ARC-Easy
+output_type: multiple_choice
+training_split: train
+test_split: test
+doc_to_text: "Erotisi: {{question}}\nApantisi:"
+doc_to_target: "{{choices.label.index(answerKey)}}"
+doc_to_choice: "{{choices.text}}"
+should_decontaminate: true
+doc_to_decontamination_query: "Erotisi: {{question}}\nApantisi:"
+metric_list:
+  - metric: acc
+    aggregation: mean
+    higher_is_better: true
+  - metric: acc_norm
+    aggregation: mean
+    higher_is_better: true
+metadata:
+  version: 1.0

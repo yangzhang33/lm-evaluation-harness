@@ -1,0 +1,26 @@
+# All 17 fixed-Greeklish tasks: greeklishmmlu_fixed (../greeklishmmlu_fixed/) and the 16 task folders here (README.md).
+# A group run applies ONE shot count to every task (--num_fewshot, or each task's default of 0 when it is not given), so
+# real runs call each task on its own with its shots: 5 for greeklishmmlu_fixed, ilspgreekasep, belebele_ell_Grek,
+# ilspgreekmmlu, ilspgreekwinogrande and global_mmlu_full_el; 10 for ilspgreekhellaswag; 15 for ilspgreekmedicalmcqa;
+# 25 for ilspgreekarc_easy and ilspgreekarc_challenge; 0 for the other six (names with the _greeklish_fixed suffix).
+group: greeklish_fixed_all
+task:
+  - greeklishmmlu_fixed
+  - ilspgreekasep_greeklish_fixed
+  - ilspgreekmedicalmcqa_greeklish_fixed
+  - include_base_44_greek_greeklish_fixed
+  - belebele_ell_Grek_greeklish_fixed
+  - xquad_el_greeklish_fixed
+  - ilspgreekflores_en_el_greeklish_fixed
+  - ilspgreekflores_el_en_greeklish_fixed
+  - multiblimp_ell_greeklish_fixed
+  - ilspgreekmmlu_greeklish_fixed
+  - ilspgreekarc_challenge_greeklish_fixed
+  - ilspgreekarc_easy_greeklish_fixed
+  - ilspgreekhellaswag_greeklish_fixed
+  - ilspgreekwinogrande_greeklish_fixed
+  - xnli_el_greeklish_fixed
+  - ilspgreektruthfulqa_mc2_greeklish_fixed
+  - global_mmlu_full_el_greeklish_fixed
+metadata:
+  version: 1.0

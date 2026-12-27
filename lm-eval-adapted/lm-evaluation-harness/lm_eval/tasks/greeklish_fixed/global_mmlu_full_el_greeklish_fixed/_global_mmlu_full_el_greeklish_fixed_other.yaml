@@ -1,0 +1,9 @@
+# Greeklish (fixed) copy of lm_eval/tasks/global_mmlu/full/el/_global_mmlu_full_el_other.yaml (greek-eval toolkit 8e854247), see ../README.md
+group: global_mmlu_full_el_greeklish_fixed_other
+task:
+  - global_mmlu_full_el_greeklish_fixed_other_tasks
+aggregate_metric_list:
+  - metric: acc
+    weight_by_size: true
+metadata:
+  version: 0.0

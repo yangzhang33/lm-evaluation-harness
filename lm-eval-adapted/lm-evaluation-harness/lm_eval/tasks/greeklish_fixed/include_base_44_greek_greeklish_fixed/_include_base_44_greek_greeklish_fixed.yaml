@@ -1,0 +1,15 @@
+# Greeklish (fixed) copy of lm_eval/tasks/include/default/Greek/_include_base_44_greek.yaml (greek-eval toolkit 8e854247), see ../README.md
+group: include_base_44_greek_greeklish_fixed
+task:
+- include_base_44_greek_greeklish_fixed_stem
+- include_base_44_greek_greeklish_fixed_arts_humanities
+- include_base_44_greek_greeklish_fixed_social_science
+- include_base_44_greek_greeklish_fixed_business_commerce
+- include_base_44_greek_greeklish_fixed_health_oriented_education
+- include_base_44_greek_greeklish_fixed_professional_certification
+- include_base_44_greek_greeklish_fixed_medical_license
+aggregate_metric_list:
+- metric: acc
+  weight_by_size: true
+metadata:
+  version: 0.0

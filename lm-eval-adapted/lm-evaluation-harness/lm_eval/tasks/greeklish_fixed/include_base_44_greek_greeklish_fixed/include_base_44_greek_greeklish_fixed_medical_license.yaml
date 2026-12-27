@@ -1,0 +1,5 @@
+# Greeklish (fixed) copy of lm_eval/tasks/include/default/Greek/include_base_44_greek_medical_license.yaml (greek-eval toolkit 8e854247), see ../README.md
+include: _greek_template_yaml
+description: The following is multiple-choice question about Medical License.
+process_docs: !function 'utils.process_medical_license'
+task: include_base_44_greek_greeklish_fixed_medical_license

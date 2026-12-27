@@ -1,0 +1,7 @@
+# Greeklish (fixed) copy of lm_eval/tasks/ilspgreekmmlu/ilspgreekmmlu_us_foreign_policy.yaml (greek-eval toolkit 8e854247), see ../README.md
+include: _default_template_yaml
+task: ilspgreekmmlu_greeklish_fixed_us_foreign_policy
+task_alias: us foreign policy
+dataset_name: us_foreign_policy
+dataset_kwargs:
+  parquet_dir: mmlu_greek/us_foreign_policy

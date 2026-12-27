@@ -1,0 +1,7 @@
+# Greeklish (fixed) copy of lm_eval/tasks/ilspgreekflores/ilspgreekflores_en_el.yaml (greek-eval toolkit 8e854247), see ../README.md
+include: _default_template_yaml
+tag:
+  - ilspgreekflores_greeklish_fixed
+task: ilspgreekflores_en_el_greeklish_fixed
+doc_to_text: "Metafrase to keimeno apo ta Agglika sta Ellinika kai grapse ti metafrasi se greeklish (me latinikous xaraktires).\n\nAgglika:\n{{en}}\n\nEllinika (greeklish):\n"
+doc_to_target: "{{el}}"

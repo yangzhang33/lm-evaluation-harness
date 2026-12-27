@@ -1,0 +1,27 @@
+{
+ "source": "jumelet/multiblimp",
+ "revision": {
+  "ell": "de923efa8d2483d6b13364ee68e65308e990a991"
+ },
+ "configs": {
+  "ell": [
+   "train"
+  ]
+ },
+ "tasks": [
+  "multiblimp_ell_greeklish_fixed"
+ ],
+ "toolkit_tasks": [
+  "multiblimp_ell"
+ ],
+ "conversion": "greeklish.py fixed",
+ "splits": {
+  "ell/train": {
+   "rows_source": 1096,
+   "rows": 1096,
+   "source_file": "jumelet___multiblimp/ell/0.0.0/de923efa8d2483d6b13364ee68e65308e990a991/multiblimp-train.arrow",
+   "semicolon->?": 108,
+   "U+00B7 kept": 18
+  }
+ }
+}

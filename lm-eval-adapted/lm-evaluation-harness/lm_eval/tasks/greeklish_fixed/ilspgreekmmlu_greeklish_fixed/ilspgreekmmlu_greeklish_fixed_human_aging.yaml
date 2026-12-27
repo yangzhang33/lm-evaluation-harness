@@ -1,0 +1,7 @@
+# Greeklish (fixed) copy of lm_eval/tasks/ilspgreekmmlu/ilspgreekmmlu_human_aging.yaml (greek-eval toolkit 8e854247), see ../README.md
+include: _default_template_yaml
+task: ilspgreekmmlu_greeklish_fixed_human_aging
+task_alias: human aging
+dataset_name: human_aging
+dataset_kwargs:
+  parquet_dir: mmlu_greek/human_aging

@@ -1,0 +1,50 @@
+{
+ "source": "CohereForAI/include-base-44",
+ "revision": {
+  "Greek": "d2e1f6015f67a43c02a9a68db98e2298e2d6a660"
+ },
+ "configs": {
+  "Greek": [
+   "test",
+   "validation"
+  ]
+ },
+ "tasks": [
+  "include_base_44_greek_greeklish_fixed"
+ ],
+ "toolkit_tasks": [
+  "include_base_44_greek"
+ ],
+ "conversion": "greeklish.py fixed",
+ "splits": {
+  "Greek/test": {
+   "rows_source": 552,
+   "rows": 552,
+   "source_file": "CohereForAI___include-base-44/Greek/0.0.0/d2e1f6015f67a43c02a9a68db98e2298e2d6a660/include-base-44-test.arrow",
+   "label tokens": 11,
+   "semicolon->?": 113,
+   "final semicolon->?": 9,
+   "U+0384->'": 25,
+   "semicolon kept": 2,
+   "enum": 0,
+   "pure": 0,
+   "xref": 2,
+   "prefix": 1,
+   "label rows": 3
+  },
+  "Greek/validation": {
+   "rows_source": 35,
+   "rows": 35,
+   "source_file": "CohereForAI___include-base-44/Greek/0.0.0/d2e1f6015f67a43c02a9a68db98e2298e2d6a660/include-base-44-validation.arrow",
+   "label tokens": 2,
+   "final semicolon->?": 1,
+   "U+0384->'": 1,
+   "semicolon->?": 2,
+   "enum": 0,
+   "pure": 0,
+   "xref": 0,
+   "prefix": 1,
+   "label rows": 1
+  }
+ }
+}

@@ -1,0 +1,12 @@
+# Greeklish (fixed) copy of lm_eval/tasks/global_mmlu/full/el/_global_mmlu_full_el.yaml (greek-eval toolkit 8e854247), see ../README.md
+group: global_mmlu_full_el_greeklish_fixed
+task:
+  - global_mmlu_full_el_greeklish_fixed_stem
+  - global_mmlu_full_el_greeklish_fixed_other
+  - global_mmlu_full_el_greeklish_fixed_social_sciences
+  - global_mmlu_full_el_greeklish_fixed_humanities
+aggregate_metric_list:
+  - metric: acc
+    weight_by_size: True
+metadata:
+  version: 0.0

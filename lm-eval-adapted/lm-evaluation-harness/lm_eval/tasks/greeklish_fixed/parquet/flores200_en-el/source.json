@@ -1,0 +1,42 @@
+{
+ "source": "ilsp/flores200_en-el",
+ "revision": {
+  "default": "8b02cb3ea33e74861fcc4d3c7b266f83b3b8c6b9"
+ },
+ "configs": {
+  "default": [
+   "validation",
+   "test"
+  ]
+ },
+ "tasks": [
+  "ilspgreekflores_en_el_greeklish_fixed",
+  "ilspgreekflores_el_en_greeklish_fixed"
+ ],
+ "toolkit_tasks": [
+  "ilspgreekflores_en_el",
+  "ilspgreekflores_el_en"
+ ],
+ "conversion": "greeklish.py fixed",
+ "splits": {
+  "default/validation": {
+   "rows_source": 997,
+   "rows": 997,
+   "source_file": "ilsp___flores200_en-el/default/0.0.0/8b02cb3ea33e74861fcc4d3c7b266f83b3b8c6b9/flores200_en-el-validation.arrow",
+   "semicolon->?": 4,
+   "U+0384->'": 3,
+   "semicolon kept": 1,
+   "U+00B7->;": 3
+  },
+  "default/test": {
+   "rows_source": 1012,
+   "rows": 1012,
+   "source_file": "ilsp___flores200_en-el/default/0.0.0/8b02cb3ea33e74861fcc4d3c7b266f83b3b8c6b9/flores200_en-el-test.arrow",
+   "U+00B7 kept": 2,
+   "semicolon kept": 1,
+   "U+00B7->;": 5,
+   "U+0384->'": 7,
+   "semicolon->?": 5
+  }
+ }
+}

@@ -1,0 +1,35 @@
+{
+ "source": "ilsp/winogrande_greek",
+ "revision": {
+  "default": "8310f7515648760bd8373c25335d0d689cd5f932"
+ },
+ "configs": {
+  "default": [
+   "train",
+   "validation"
+  ]
+ },
+ "tasks": [
+  "ilspgreekwinogrande_greeklish_fixed"
+ ],
+ "toolkit_tasks": [
+  "ilspgreekwinogrande"
+ ],
+ "conversion": "greeklish.py fixed",
+ "splits": {
+  "default/train": {
+   "rows_source": 40398,
+   "rows": 40398,
+   "source_file": "ilsp___winogrande_greek/default/0.0.0/8310f7515648760bd8373c25335d0d689cd5f932/winogrande_greek-train.arrow",
+   "semicolon->?": 28,
+   "ilsp_clean": 32106
+  },
+  "default/validation": {
+   "rows_source": 1267,
+   "rows": 1267,
+   "source_file": "ilsp___winogrande_greek/default/0.0.0/8310f7515648760bd8373c25335d0d689cd5f932/winogrande_greek-validation.arrow",
+   "semicolon->?": 6,
+   "ilsp_clean": 1021
+  }
+ }
+}

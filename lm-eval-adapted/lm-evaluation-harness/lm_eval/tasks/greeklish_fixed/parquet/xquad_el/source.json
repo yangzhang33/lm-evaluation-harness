@@ -1,0 +1,31 @@
+{
+ "source": "google/xquad",
+ "revision": {
+  "xquad.el": "51adfef1c1287aab1d2d91b5bead9bcfb9c68583"
+ },
+ "configs": {
+  "xquad.el": [
+   "validation"
+  ]
+ },
+ "tasks": [
+  "xquad_el_greeklish_fixed"
+ ],
+ "toolkit_tasks": [
+  "xquad_el"
+ ],
+ "conversion": "greeklish.py fixed",
+ "splits": {
+  "xquad.el/validation": {
+   "rows_source": 1190,
+   "rows": 1190,
+   "source_file": "google___xquad/xquad.el/0.0.0/51adfef1c1287aab1d2d91b5bead9bcfb9c68583/xquad-validation.arrow",
+   "semicolon->?": 933,
+   "final semicolon->?": 244,
+   "U+0384->'": 39,
+   "U+00B7 kept": 60,
+   "answer same": 1190,
+   "answer not a substring if converted alone": 0
+  }
+ }
+}

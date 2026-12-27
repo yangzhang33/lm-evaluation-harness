@@ -1,0 +1,54 @@
+{
+ "source": "ilsp/medical_mcqa_greek",
+ "revision": {
+  "default": "3b05cd96947664e0faa917149f22dd4820f7ca25"
+ },
+ "configs": {
+  "default": [
+   "train",
+   "validation"
+  ]
+ },
+ "tasks": [
+  "ilspgreekmedicalmcqa_greeklish_fixed"
+ ],
+ "toolkit_tasks": [
+  "ilspgreekmedicalmcqa"
+ ],
+ "conversion": "greeklish.py fixed",
+ "splits": {
+  "default/train": {
+   "rows_source": 1602,
+   "rows": 1602,
+   "source_file": "ilsp___medical_mcqa_greek/default/0.0.0/3b05cd96947664e0faa917149f22dd4820f7ca25/medical_mcqa_greek-train.arrow",
+   "label tokens": 8055,
+   "semicolon->?": 162,
+   "U+0384->'": 22,
+   "final semicolon->?": 11,
+   "enum": 0,
+   "pure": 0,
+   "xref": 22,
+   "prefix": 1600,
+   "label rows": 1600,
+   "repeated label prefix rows": 2,
+   "targets from choices": 1602
+  },
+  "default/validation": {
+   "rows_source": 432,
+   "rows": 432,
+   "source_file": "ilsp___medical_mcqa_greek/default/0.0.0/3b05cd96947664e0faa917149f22dd4820f7ca25/medical_mcqa_greek-validation.arrow",
+   "label tokens": 2159,
+   "semicolon->?": 48,
+   "U+0384->'": 4,
+   "final semicolon->?": 4,
+   "U+00B7 kept": 1,
+   "enum": 0,
+   "pure": 0,
+   "xref": 4,
+   "prefix": 430,
+   "label rows": 430,
+   "repeated label prefix rows": 2,
+   "targets from choices": 432
+  }
+ }
+}

@@ -1,0 +1,25 @@
+# Greeklish (fixed) copy of lm_eval/tasks/ilspgreekhellaswag/ilspgreekhellaswag.yaml (greek-eval toolkit 8e854247), see ../README.md
+tag:
+  - multiple_choice_greeklish_fixed
+task: ilspgreekhellaswag_greeklish_fixed
+custom_dataset: !function utils.load_dataset   # ../parquet/hellaswag_greek/, shipped beside this folder
+dataset_name: null
+dataset_kwargs:
+  parquet_dir: hellaswag_greek/default
+output_type: multiple_choice
+training_split: train
+validation_split: validation
+test_split: null
+process_docs: !function utils.process_docs
+doc_to_text: "{{query}}"
+doc_to_target: "{{label}}"
+doc_to_choice: "choices"
+metric_list:
+  - metric: acc
+    aggregation: mean
+    higher_is_better: true
+  - metric: acc_norm
+    aggregation: mean
+    higher_is_better: true
+metadata:
+  version: 1.0

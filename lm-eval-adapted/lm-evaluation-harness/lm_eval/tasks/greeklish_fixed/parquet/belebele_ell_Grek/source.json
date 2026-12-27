@@ -1,0 +1,37 @@
+{
+ "source": "facebook/belebele",
+ "revision": {
+  "ell_Grek": "7899cdfa4e1e0d733fd77c848e2c273cb1d32be2"
+ },
+ "configs": {
+  "ell_Grek": [
+   "test"
+  ]
+ },
+ "tasks": [
+  "belebele_ell_Grek_greeklish_fixed"
+ ],
+ "toolkit_tasks": [
+  "belebele_ell_Grek"
+ ],
+ "conversion": "greeklish.py fixed",
+ "splits": {
+  "ell_Grek/test": {
+   "rows_source": 900,
+   "rows": 900,
+   "source_file": "facebook___belebele/ell_Grek/0.0.0/7899cdfa4e1e0d733fd77c848e2c273cb1d32be2/belebele-test.arrow",
+   "label tokens": 0,
+   "semicolon->?": 846,
+   "final semicolon->?": 67,
+   "U+0384->'": 22,
+   "U+00B7->;": 16,
+   "semicolon kept": 2,
+   "U+00B7 kept": 4,
+   "enum": 0,
+   "pure": 0,
+   "xref": 0,
+   "prefix": 0,
+   "label rows": 0
+  }
+ }
+}

@@ -1,0 +1,113 @@
+{
+ "source": "ilsp/arc_greek",
+ "revision": {
+  "ARC-Easy": "11527994a1646b716d52fdd4cc9d63cfe9275fa4",
+  "ARC-Challenge": "11527994a1646b716d52fdd4cc9d63cfe9275fa4"
+ },
+ "configs": {
+  "ARC-Easy": [
+   "train",
+   "validation",
+   "test"
+  ],
+  "ARC-Challenge": [
+   "train",
+   "validation",
+   "test"
+  ]
+ },
+ "tasks": [
+  "ilspgreekarc_easy_greeklish_fixed",
+  "ilspgreekarc_challenge_greeklish_fixed"
+ ],
+ "toolkit_tasks": [
+  "ilspgreekarc_easy",
+  "ilspgreekarc_challenge"
+ ],
+ "conversion": "greeklish.py fixed",
+ "splits": {
+  "ARC-Easy/train": {
+   "rows_source": 2249,
+   "rows": 2249,
+   "source_file": "ilsp___arc_greek/ARC-Easy/0.0.0/11527994a1646b716d52fdd4cc9d63cfe9275fa4/arc_greek-train.arrow",
+   "label tokens": 0,
+   "semicolon->?": 1781,
+   "final semicolon->?": 28,
+   "enum": 0,
+   "pure": 0,
+   "xref": 0,
+   "prefix": 0,
+   "label rows": 0
+  },
+  "ARC-Easy/validation": {
+   "rows_source": 570,
+   "rows": 570,
+   "source_file": "ilsp___arc_greek/ARC-Easy/0.0.0/11527994a1646b716d52fdd4cc9d63cfe9275fa4/arc_greek-validation.arrow",
+   "label tokens": 0,
+   "semicolon->?": 445,
+   "final semicolon->?": 11,
+   "enum": 0,
+   "pure": 0,
+   "xref": 0,
+   "prefix": 0,
+   "label rows": 0
+  },
+  "ARC-Easy/test": {
+   "rows_source": 2376,
+   "rows": 2376,
+   "source_file": "ilsp___arc_greek/ARC-Easy/0.0.0/11527994a1646b716d52fdd4cc9d63cfe9275fa4/arc_greek-test.arrow",
+   "label tokens": 0,
+   "semicolon->?": 1871,
+   "final semicolon->?": 46,
+   "semicolon kept": 2,
+   "U+00B7 kept": 2,
+   "enum": 0,
+   "pure": 0,
+   "xref": 0,
+   "prefix": 0,
+   "label rows": 0
+  },
+  "ARC-Challenge/train": {
+   "rows_source": 1114,
+   "rows": 1114,
+   "source_file": "ilsp___arc_greek/ARC-Challenge/0.0.0/11527994a1646b716d52fdd4cc9d63cfe9275fa4/arc_greek-train.arrow",
+   "label tokens": 0,
+   "semicolon->?": 950,
+   "final semicolon->?": 15,
+   "semicolon kept": 4,
+   "enum": 0,
+   "pure": 0,
+   "xref": 0,
+   "prefix": 0,
+   "label rows": 0
+  },
+  "ARC-Challenge/validation": {
+   "rows_source": 299,
+   "rows": 299,
+   "source_file": "ilsp___arc_greek/ARC-Challenge/0.0.0/11527994a1646b716d52fdd4cc9d63cfe9275fa4/arc_greek-validation.arrow",
+   "label tokens": 0,
+   "semicolon->?": 255,
+   "final semicolon->?": 8,
+   "enum": 0,
+   "pure": 0,
+   "xref": 0,
+   "prefix": 0,
+   "label rows": 0
+  },
+  "ARC-Challenge/test": {
+   "rows_source": 1168,
+   "rows": 1168,
+   "source_file": "ilsp___arc_greek/ARC-Challenge/0.0.0/11527994a1646b716d52fdd4cc9d63cfe9275fa4/arc_greek-test.arrow",
+   "label tokens": 0,
+   "semicolon->?": 996,
+   "final semicolon->?": 25,
+   "semicolon kept": 1,
+   "U+00B7 kept": 1,
+   "enum": 0,
+   "pure": 0,
+   "xref": 0,
+   "prefix": 0,
+   "label rows": 0
+  }
+ }
+}

@@ -1,0 +1,8 @@
+# Greeklish (fixed) copy of lm_eval/tasks/belebele/belebele_ell_Grek.yaml (greek-eval toolkit 8e854247), see ../README.md
+dataset_name: ell_Grek
+dataset_kwargs:
+  parquet_dir: belebele_ell_Grek/ell_Grek
+fewshot_split: test
+include: _default_template_yaml
+task: belebele_ell_Grek_greeklish_fixed
+test_split: test

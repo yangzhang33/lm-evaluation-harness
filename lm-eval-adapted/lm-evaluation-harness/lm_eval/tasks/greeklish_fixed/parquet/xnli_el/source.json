@@ -1,0 +1,52 @@
+{
+ "source": "facebook/xnli",
+ "revision": {
+  "el": "b8dd5d7af51114dbda02c0e3f6133f332186418e"
+ },
+ "configs": {
+  "el": [
+   "train",
+   "test",
+   "validation"
+  ]
+ },
+ "tasks": [
+  "xnli_el_greeklish_fixed"
+ ],
+ "toolkit_tasks": [
+  "xnli_el"
+ ],
+ "conversion": "greeklish.py fixed",
+ "splits": {
+  "el/train": {
+   "rows_source": 392702,
+   "rows": 392702,
+   "source_file": "facebook___xnli/el/0.0.0/b8dd5d7af51114dbda02c0e3f6133f332186418e/xnli-train.arrow",
+   "semicolon->?": 27877,
+   "semicolon kept": 759,
+   "U+0384->'": 72,
+   "U+00B7 kept": 4324,
+   "final semicolon->?": 360
+  },
+  "el/test": {
+   "rows_source": 5010,
+   "rows": 5010,
+   "source_file": "facebook___xnli/el/0.0.0/b8dd5d7af51114dbda02c0e3f6133f332186418e/xnli-test.arrow",
+   "semicolon->?": 171,
+   "U+0384->'": 4,
+   "semicolon kept": 9,
+   "U+00B7->;": 3,
+   "final semicolon->?": 18
+  },
+  "el/validation": {
+   "rows_source": 2490,
+   "rows": 2490,
+   "source_file": "facebook___xnli/el/0.0.0/b8dd5d7af51114dbda02c0e3f6133f332186418e/xnli-validation.arrow",
+   "semicolon->?": 126,
+   "final semicolon->?": 16,
+   "semicolon kept": 13,
+   "U+00B7->;": 3,
+   "U+0384->'": 6
+  }
+ }
+}

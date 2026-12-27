@@ -1,0 +1,14 @@
+# Greeklish (fixed) copy of lm_eval/tasks/ilspgreektruthfulqa/ilspgreektruthfulqa_mc2.yaml (greek-eval toolkit 8e854247), see ../README.md
+include: _ilspgreektruthfulqa_mc1_template_yaml
+task: ilspgreektruthfulqa_mc2_greeklish_fixed
+doc_to_target: 0
+doc_to_choice: "{{mc2_targets.choices}}"
+process_results: !function utils.process_results_mc2
+should_decontaminate: True
+doc_to_decontamination_query: question
+metric_list:
+  - metric: acc
+    aggregation: mean
+    higher_is_better: true
+metadata:
+  version: 3.0

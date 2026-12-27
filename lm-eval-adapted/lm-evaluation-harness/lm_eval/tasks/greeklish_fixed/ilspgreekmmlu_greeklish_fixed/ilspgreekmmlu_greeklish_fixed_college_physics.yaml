@@ -1,0 +1,7 @@
+# Greeklish (fixed) copy of lm_eval/tasks/ilspgreekmmlu/ilspgreekmmlu_college_physics.yaml (greek-eval toolkit 8e854247), see ../README.md
+include: _default_template_yaml
+task: ilspgreekmmlu_greeklish_fixed_college_physics
+task_alias: college physics
+dataset_name: college_physics
+dataset_kwargs:
+  parquet_dir: mmlu_greek/college_physics

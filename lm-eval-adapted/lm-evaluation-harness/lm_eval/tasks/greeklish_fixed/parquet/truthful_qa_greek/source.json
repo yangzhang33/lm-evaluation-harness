@@ -1,0 +1,27 @@
+{
+ "source": "ilsp/truthful_qa_greek",
+ "revision": {
+  "multiple_choice": "6f02750174de53fb417dfe067b0df52b86da0f56"
+ },
+ "configs": {
+  "multiple_choice": [
+   "train"
+  ]
+ },
+ "tasks": [
+  "ilspgreektruthfulqa_mc2_greeklish_fixed"
+ ],
+ "toolkit_tasks": [
+  "ilspgreektruthfulqa_mc2"
+ ],
+ "conversion": "greeklish.py fixed",
+ "splits": {
+  "multiple_choice/train": {
+   "rows_source": 817,
+   "rows": 817,
+   "source_file": "ilsp___truthful_qa_greek/multiple_choice/0.0.0/6f02750174de53fb417dfe067b0df52b86da0f56/truthful_qa_greek-train.arrow",
+   "semicolon->?": 1508,
+   "final semicolon->?": 128
+  }
+ }
+}

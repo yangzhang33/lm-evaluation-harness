@@ -1,0 +1,54 @@
+{
+ "source": "CohereForAI/Global-MMLU",
+ "revision": {
+  "el": "0e619dbeb34206cd48705a1a0ea7fb21cae09993"
+ },
+ "configs": {
+  "el": [
+   "test",
+   "dev"
+  ]
+ },
+ "tasks": [
+  "global_mmlu_full_el_greeklish_fixed"
+ ],
+ "toolkit_tasks": [
+  "global_mmlu_full_el"
+ ],
+ "conversion": "greeklish.py fixed",
+ "splits": {
+  "el/test": {
+   "rows_source": 14042,
+   "rows": 14042,
+   "source_file": "CohereForAI___global-mmlu/el/0.0.0/0e619dbeb34206cd48705a1a0ea7fb21cae09993/global-mmlu-test.arrow",
+   "label tokens": 124,
+   "final semicolon->?": 892,
+   "semicolon->?": 7086,
+   "U+00B7 kept": 54,
+   "semicolon kept": 1051,
+   "U+00B7->;": 97,
+   "U+0384->'": 5,
+   "enum": 11,
+   "pure": 11,
+   "xref": 11,
+   "prefix": 1,
+   "label rows": 34
+  },
+  "el/dev": {
+   "rows_source": 285,
+   "rows": 285,
+   "source_file": "CohereForAI___global-mmlu/el/0.0.0/0e619dbeb34206cd48705a1a0ea7fb21cae09993/global-mmlu-dev.arrow",
+   "label tokens": 0,
+   "semicolon->?": 139,
+   "final semicolon->?": 39,
+   "U+00B7 kept": 2,
+   "U+00B7->;": 6,
+   "semicolon kept": 5,
+   "enum": 0,
+   "pure": 0,
+   "xref": 0,
+   "prefix": 0,
+   "label rows": 0
+  }
+ }
+}

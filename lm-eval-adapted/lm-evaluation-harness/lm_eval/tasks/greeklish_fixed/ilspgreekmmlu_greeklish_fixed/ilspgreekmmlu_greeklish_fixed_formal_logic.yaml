@@ -1,0 +1,7 @@
+# Greeklish (fixed) copy of lm_eval/tasks/ilspgreekmmlu/ilspgreekmmlu_formal_logic.yaml (greek-eval toolkit 8e854247), see ../README.md
+include: _default_template_yaml
+task: ilspgreekmmlu_greeklish_fixed_formal_logic
+task_alias: formal logic
+dataset_name: formal_logic
+dataset_kwargs:
+  parquet_dir: mmlu_greek/formal_logic

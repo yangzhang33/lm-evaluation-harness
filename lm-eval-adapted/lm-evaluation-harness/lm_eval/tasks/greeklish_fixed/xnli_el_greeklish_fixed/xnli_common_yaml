@@ -1,0 +1,18 @@
+# Greeklish (fixed) copy of lm_eval/tasks/xnli/xnli_common_yaml (greek-eval toolkit 8e854247), see ../README.md
+# This file will be included in the generated language-specific task configs.
+# It doesn't have a yaml file extension as it is not meant to be imported directly
+# by the harness.
+task: null
+custom_dataset: !function utils.load_dataset   # ../parquet/xnli_el/, shipped beside this folder
+dataset_name: null
+output_type: multiple_choice
+validation_split: validation
+doc_to_text: null
+doc_to_target: label
+doc_to_choice: null
+metric_list:
+  - metric: acc
+    aggregation: mean
+    higher_is_better: true
+metadata:
+  version: 1.0
