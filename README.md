@@ -172,6 +172,9 @@ python -m greekeval.verify_model_dir <model dir>
 python -m greekeval.judge.prepare                                       # -> data/judge/<set>.jsonl
 python -m greekeval.judge.generate --gpu 0 --models <key> [<key> ...]
 python -m greekeval.judge.judge --provider dry --models <key>           # renders the judge prompts, calls nothing
+python -m greekeval.judge.judge --provider anthropic --judge claude-opus-5-6 --batch --models <key> [<key> ...] \
+       --budget 150 --price-in 4 --price-out 20 [--limit 50 --name trial] [--key-file <file>]   # one Message Batch, half price; rerun to pick it up
+python -m greekeval.judge.judge --summarize --judge claude-opus-5-6      # the score table of a judge run
 ```
 
 What each run is (tasks, shots, cap, prompt) is in the plan files; the rules behind those choices and how to read
