@@ -24,9 +24,10 @@ Every field is derived from the files and printed with the evidence it came from
   judge_max_new      new-token budget for ~5,000 Greek characters, measured on the judge's Civics reference answers
                      when data/judge/civics_el.jsonl exists (else 1024)
 
-Two things cannot be read off the files and are left to you: whether a base model actually follows its chat template
-(set `judge: false` and read its scores from the plan's raw lines, the ones without `template: chat`, if it does
-not), and a key that says what the model is (`<family>_<stage>`).
+Two things cannot be read off the files and are left to you: whether the model is a base model (not instruction- or
+chat-tuned), and a key that says what the model is (`<family>_<stage>`). A base model runs raw prompts only, also
+when its tokenizer ships a chat template: delete `turn_end` and `think` from its entry, and the driver skips the
+plan's chat and think-on lines for it.
 """
 from __future__ import annotations
 
@@ -245,8 +246,9 @@ def register(spec: str, key: str | None = None, revision: str | None = None, dry
     for w in warn:
         print(f"  WARNING: {w}")
     if entry.get("turn_end"):
-        print("  Not checked here: whether the model follows its chat template. A base model may not; then delete "
-              "`turn_end` from the entry (the driver skips the chat lines) and set `judge: false`.", flush=True)
+        print("  Not checked here: whether this is a base model (not instruction- or chat-tuned). A base model runs raw "
+              "prompts only: delete `turn_end` and `think` from the entry, so that the driver skips the plan's chat "
+              "and think-on lines.", flush=True)
     if dry_run:
         return key, entry
 

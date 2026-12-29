@@ -2,9 +2,10 @@
 
 > 中文版：[`GREEK_EVAL.zh.md`](GREEK_EVAL.zh.md) · One-page task table and commands: [`GREEK_BENCHMARKS.md`](GREEK_BENCHMARKS.md) · Install and tools: [`README.md`](README.md)
 
-A complete, runnable Greek LLM evaluation stack built on lm-evaluation-harness: 13 Greek benchmarks across 16 task
-directories (264 leaf tasks), plus a rule-based diagnostic for generation quality. Everything runs offline once the
-datasets are cached, and every task records how it differs from its reference implementation.
+A complete, runnable Greek LLM evaluation stack built on lm-evaluation-harness: 13 Greek benchmarks from GreekMMLU
+and ILSP across 16 task directories (264 leaf tasks), Greek-IFEval (prompts written in Greek), the Greeklish
+(Latin-script) versions of 17 Greek tasks, plus a rule-based diagnostic for generation quality. Everything runs
+offline once the datasets are cached, and every task records how it differs from its reference implementation.
 
 **Status: built and verified.** Every task below was executed end to end against a real model, not just loaded.
 What is deliberately left out, and why, is listed at the end ("Not included, and why").
@@ -14,8 +15,12 @@ What is deliberately left out, and why, is listed at the end ("Not included, and
 ```
 lm-eval-adapted/lm-evaluation-harness/lm_eval/tasks/
 ├── greekmmlu/          GreekMMLU — natively sourced, upstream since PR #3581
+├── greekmmlu_gen/, greekmmlu_gen_boxed/         GreekMMLU with the answer letter written out (5-shot / 0-shot)
 ├── greeklishmmlu_fixed/, greeklishmmlu_noisy/   GreekMMLU in Greeklish (Latin script), data in the folders
-└── ilspgreek*/         the eleven task families added here, one directory each with its own README
+├── greeklish_fixed/    16 more Greek tasks in Greeklish, one fixed spelling, data in the folder
+├── greek_ifeval/       Greek-IFEval v1.3: instruction following on prompts written in Greek, data in the folder
+├── belebele_gen/       Belebele with the answer letter written out
+└── ilspgreek*/         the task families built on ILSP's datasets, one directory each with its own README
 ```
 
 Each task directory's README records how that task differs from its reference implementation, including the bugs
@@ -40,7 +45,9 @@ contamination risk apply.
 | `greekmmlu` | `dascim/GreekMMLU` | MCQ | 16,632 (test split; the 225 dev items are few-shot exemplars only), 45 subjects | **native** | — |
 | `greekmmlu_gen` | `dascim/GreekMMLU` | generative, writes the letter; prompt identical to `greekmmlu` | 16,632, 45 subjects | **native** | 5 |
 | `greeklishmmlu_fixed`, `greeklishmmlu_noisy` | `dascim/GreekMMLU`, transliterated by rule; data shipped in the task folders | MCQ; `greekmmlu` in Latin script (fixed spelling / random variants) | 16,632 each, 45 subjects | **native**, transliterated | 5 |
-| `greekmmlu_gen_boxed` | `dascim/GreekMMLU` | generative, `\boxed{}` letter with a format instruction | 16,632, 45 subjects | **native** | 0 |
+| `greekmmlu_gen_boxed` | `dascim/GreekMMLU` | generative, `\boxed{}` letter with a format instruction; a response that is nothing but the option letter counts too (task version 2.0) | 16,632, 45 subjects | **native** | 0 |
+| `greek_ifeval`, `greek_ifeval_standard`, `greek_ifeval_hard` | shipped in the task folder (Greek-IFEval v1.3) | generative, rule-scored; 44 instruction types, 19 of them specific to Greek. For chat models only | 650 = 400 + 250 | **native** (written in Greek by LLMs, selected; human annotation in progress) | 0 |
+| the 16 `*_greeklish_fixed` tasks | the Greek task's dataset, transliterated by rule; data shipped in `greeklish_fixed/` | as the Greek task, in Latin script: ASEP, Medical MCQA, INCLUDE, Belebele, XQuAD, FLORES both ways, MultiBLiMP, ILSP MMLU, ARC-Easy and -Challenge, HellaSwag, WinoGrande, XNLI, TruthfulQA mc2, Global-MMLU | as the Greek task | as the Greek task | as the Greek task |
 | `ilspgreekmmlu` | `ilsp/mmlu_greek` | MCQ | 14,042, 57 subjects | MT | 5 |
 | `ilspgreekmmlu_gen` | `ilsp/mmlu_greek` | generative, writes the letter; prompt identical to `ilspgreekmmlu` | 14,042, 57 subjects | MT | 5 |
 | `ilspgreekmmlupro` | `ilsp/MMLU-Pro_greek` | generative, 10-way | 12,032 | MT | 0 |
@@ -80,8 +87,19 @@ Not built here, but available in the same harness and worth knowing about. Verif
 | `arc_challenge_mt_el` | `LumiOpen/arc_challenge_mt` | MCQ | A second MT of ARC-Challenge — useful as a translation-variance check against `ilspgreekarc_challenge` |
 | `multiblimp_ell` / `multiblimp_grc` | `jumelet/multiblimp` | MCQ | Minimal-pair grammaticality. `grc` is **Ancient** Greek |
 
-`mmlu`, `mmlu_pro`, `winogrande`, `mgsm`, `ifeval` (English) are the forgetting guards; `ilspgreekwinogrande`
-is the Greek counterpart (see "Not included, and why" for its filter).
+English tasks serve as forgetting guards. The plans run `mmlu`, `arc_challenge`, `hellaswag` and `winogrande` for
+every model, `mmlu_generative`, `ifeval` and `gsm8k_cot_zeroshot` for a chat model, and `gsm8k_cot` (8 worked
+examples) for a base model; ARC, HellaSwag, WinoGrande and GSM8K are the English counterparts of
+`ilspgreekarc_challenge`, `ilspgreekhellaswag`, `ilspgreekwinogrande` (see "Not included, and why" for its filter)
+and `ilspgreekmgsm`.
+
+### Greeklish and retention
+
+A Greeklish task has the items, shots, metric and scoring of its Greek task; only the script changes. Run both with
+the same prompt format and report three numbers together: the Greek score, the Greeklish score and the retention
+(Greeklish ÷ Greek). The spelling is fixed, one Latin spelling per letter, so that a change in score is the change
+of script and not spelling noise; `greeklishmmlu_noisy` is the one task with random real-world spellings. How the
+data was converted and what was checked is in `lm_eval/tasks/greeklish_fixed/README.md`.
 
 ## How to run
 
@@ -124,14 +142,18 @@ but expect it to move the numbers and be explicit that it did.
 prompt as off-distribution and often emits EOS immediately — the harness records an empty string and every metric
 scores it as a failure, so the task reads ~0 for reasons that have nothing to do with ability. The mirror image also
 holds: a base checkpoint that never saw a template can be hurt by one. So "run base and fine-tuned through the
-identical path" and "run each model in its native format" are in genuine tension for generative tasks, and which one
-you want depends on the claim you are making. Reporting both cells and saying which is which costs one extra run and
-removes the ambiguity.
+identical path" and "run each model in its native format" are in genuine tension for generative tasks.
 
-**Worth checking first: whether your base model already understands its template.** Some checkpoints do, usually
-because mid-training included conversational data — a handful of prompts through the template shows it at once
-(does the reply answer the question, does it end at the turn-end token). When the base does understand it, the tension above disappears: both sides can take the template, and the path
-is identical *and* native.
+**The toolkit's rule: each model in its native format, in a plan of its own.** A base model (not instruction- or
+chat-tuned) runs `config/plan_base.yaml`: raw prompts only, also when its tokenizer ships a chat template, and also
+when it seems to follow that template. Besides the log-likelihood tasks it gets only the generative tasks whose
+prompt tells it what to write: extractive question answering, translation, and math word problems with worked
+examples. Letter writing, instruction following, free-form answers and 0-shot reasoning are left out for it:
+without exemplars or a template those would score the prompt, not the model. An instruction- or chat-tuned model
+runs `config/plan_instruct.yaml`: the same log-likelihood lines, and every generative task with its chat
+template, some of them again with the think block open. The log-likelihood scores of the two kinds of model
+compare directly; a base model's raw generative score and a chat model's chat score are each the model's native
+number and were not made through the identical path, so say which is which when you put them side by side.
 
 **An empty response is itself a finding.** Whether a fine-tuned model still answers a bare prompt is part of what
 instruction tuning changed, not just an artifact to configure away. The `terminated` and `empty` rows of the
@@ -149,7 +171,7 @@ MCQ benchmarks rank the log-likelihood of supplied options; the model never gene
 whether it stops, answers in Greek, or loops. This reads the sample dumps you already produced:
 
 ```bash
-python -m greekeval.failure_profile --runs base=runs/eval/base sft=runs/eval/sft \
+python -m greekeval.failure_profile --runs base=runs/eval/<key> sft=runs/eval/<key> \
     --tokenizer <model> [--json profile.json]
 ```
 
@@ -197,8 +219,13 @@ half — and then stop comparing against their number.
 **Long few-shot contexts OOM at large batch sizes.** 5-shot MMLU at `--batch_size 16` on a 4B model tried to allocate
 37 GiB of logits on a 48 GiB card. Use 4, or `--batch_size auto`.
 
-**Only `ilspgreekifeval` can measure termination**, because it is the one task configured with `until: []`. Everywhere
-else lm-eval cuts the generation at a stop string.
+**Only the IFEval tasks can measure termination** (`ilspgreekifeval`, `greek_ifeval*`), because they are the ones
+configured with `until: []`. Everywhere else lm-eval cuts the generation at a stop string.
+
+**A generation cap that is too small scores the tokenizer.** Greek costs some tokenizers two to four times the tokens
+of English, so a cap that holds every answer for one model cuts another's. The caps the plans set, and the one
+task that keeps a small cap on purpose, are in [`GREEK_BENCHMARKS.md`](GREEK_BENCHMARKS.md#generation-caps); scores
+compare only at the same cap, which is why the cap is part of a run's folder name.
 
 **Benchmark data must never enter training.** Re-run the eval blacklist over any synthetic data generated by a strong
 model — it can reproduce benchmark items verbatim.

@@ -10,11 +10,13 @@
 #                      Hub id such as org/name, downloaded into the HF cache before the first run   (required)
 #   revision           with a Hub id: the commit, branch or tag to load. add_model pins the commit `main` pointed at;
 #                      without the field `main` is followed, which can move
-#   turn_end           the chat template's end-of-turn token, used as the generation stop. Leave it out for a model
-#                      without a chat template, and delete it for a base model that does not follow the template
-#                      it ships with: the driver then skips the plan's chat lines
+#   turn_end           the chat template's end-of-turn token, used as the generation stop. Only for instruction- or
+#                      chat-tuned models. Leave it out for a model without a chat template, and delete it (with
+#                      `think`) for a base model, also when its tokenizer ships a template: a base model runs raw
+#                      prompts only, and the driver then skips the plan's chat lines
 #   think              how the think block is closed when the template opens one:
-#                      enable_thinking = the template has a switch; suffix = a closing tag is appended
+#                      enable_thinking = the template has a switch; suffix = a closing tag is appended.
+#                      Only with turn_end; without it the think-on lines are skipped
 #   think_end          the closing think tag, when it is not the style's usual one (</think>; </ifm|think> for suffix)
 #   trust_remote_code  passed to lm-eval / transformers
 #   mcq_batch          half = run the plan's A and B lines (log-likelihood, letter writing) at half their batch
@@ -26,7 +28,8 @@
 #                      Cannot be combined with --dp. A split model runs at the speed of one card, not two.
 #   judge_max_new      new-token budget of the judge generator (default 1024); raise it for tokenizers that
 #                      spend more tokens per Greek character, so every model may write the same amount of text
-#   judge              false = the judge generator refuses this model (it cannot follow its chat template)
+#   judge              false = the judge generator refuses this model (it cannot follow its chat template). A model
+#                      without turn_end is refused in any case
 
 # Where models/, runs/, data/ and reports/ live. Relative paths (the model paths below, the outputs) are taken from
 # here. Leave it out to keep everything inside the toolkit folder. $GREEKEVAL_PROJECT overrides it.
@@ -36,9 +39,8 @@ judge_baseline: my_instruct         # opponent of the pairwise judge rubric
 
 models:
   my_base:
+    # base model (not instruction- or chat-tuned): raw prompts only, so no `turn_end` and no `think`
     path: /path/to/base-model
-    turn_end: "<|im_end|>"
-    think: enable_thinking
   my_sft:
     path: models/my-sft-run_merged
     turn_end: "<|im_end|>"

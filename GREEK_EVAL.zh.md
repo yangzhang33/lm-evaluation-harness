@@ -2,7 +2,7 @@
 
 > English version: [`GREEK_EVAL.md`](GREEK_EVAL.md) · 一页速查（任务表 + 命令）：[`GREEK_BENCHMARKS.md`](GREEK_BENCHMARKS.md) · 安装与工具命令：[`README.md`](README.md)
 
-基于 lm-evaluation-harness 搭建的完整希腊语 LLM 评测栈：**13 个 benchmark，分布在 16 个任务目录里，共 264 个叶子任务**，外加一个规则式的生成质量诊断。数据集缓存好之后全部可离线运行，每个任务都记录了它与参考实现的差异。
+基于 lm-evaluation-harness 搭建的完整希腊语 LLM 评测栈：来自 GreekMMLU 和 ILSP 的 **13 个希腊语 benchmark，分布在 16 个任务目录里，共 264 个叶子任务**；Greek-IFEval（直接用希腊语写的指令遵循题）；17 个希腊语任务的 Greeklish（拉丁字母）版本；外加一个规则式的生成质量诊断。数据集缓存好之后全部可离线运行，每个任务都记录了它与参考实现的差异。
 
 **状态：已建成并验证。** 下面每个任务都用真实模型端到端跑过，不是只验证能加载。哪些是刻意没做的以及原因，见文末「没有包含什么，以及为什么」。
 
@@ -11,7 +11,12 @@
 ```
 lm-eval-adapted/lm-evaluation-harness/lm_eval/tasks/
 ├── greekmmlu/          GreekMMLU —— 原生希腊语，自 PR #3581 起已在上游
-└── ilspgreek*/         这里新增的 11 个任务族，每个目录带自己的 README
+├── greekmmlu_gen/, greekmmlu_gen_boxed/         GreekMMLU，模型写出选项字母（5-shot / 0-shot）
+├── greeklishmmlu_fixed/, greeklishmmlu_noisy/   GreekMMLU 的 Greeklish（拉丁字母）版，数据在目录里
+├── greeklish_fixed/    另外 16 个希腊语任务的 Greeklish 版，固定拼写，数据在目录里
+├── greek_ifeval/       Greek-IFEval v1.3：直接用希腊语写的指令遵循题，数据在目录里
+├── belebele_gen/       Belebele，模型写出选项字母
+└── ilspgreek*/         基于 ILSP 数据集建的任务族，每个目录带自己的 README
 ```
 
 每个任务目录的 README 记录了该任务与参考实现的逐项差异，**包括在参考实现里发现的 bug**。
@@ -32,10 +37,13 @@ lm-eval-adapted/lm-evaluation-harness/lm_eval/tasks/
 | 任务 | 数据集 | 类型 | 评测集 | 来源性质 | ILSP few-shot |
 |---|---|---|---|---|---|
 | `greekmmlu` | `dascim/GreekMMLU` | 选择题 | 16,632（test 集；225 条 dev 只用作 few-shot 示例），45 学科 | **原生** | — |
-| `greekmmlu_gen` | `dascim/GreekMMLU` | 生成式，模型写字母；prompt 与 `greekmmlu` 逐字节相同 | 16,632，45 学科 | **原生** | 5 |
-| `greekmmlu_gen_boxed` | `dascim/GreekMMLU` | 生成式，带格式指令，抽 `\boxed{}` 里的字母 | 16,632，45 学科 | **原生** | 0 |
+| `greekmmlu_gen` | `dascim/GreekMMLU` | 生成式，模型写字母；prompt 与 `greekmmlu` 相同 | 16,632，45 学科 | **原生** | 5 |
+| `greeklishmmlu_fixed`、`greeklishmmlu_noisy` | `dascim/GreekMMLU`，按规则转写；数据在任务目录里 | 选择题；拉丁字母写的 `greekmmlu`（固定拼写 / 随机变体） | 各 16,632，45 学科 | **原生**，经转写 | 5 |
+| `greekmmlu_gen_boxed` | `dascim/GreekMMLU` | 生成式，带格式指令，抽 `\boxed{}` 里的字母；整个回答只有一个选项字母时也算（任务版本 2.0） | 16,632，45 学科 | **原生** | 0 |
+| `greek_ifeval`、`greek_ifeval_standard`、`greek_ifeval_hard` | 随任务目录提供（Greek-IFEval v1.3） | 生成式，规则判分；44 种指令，其中 19 种是希腊语特有的。只用于对话模型 | 650 = 400 + 250 | **原生**（由 LLM 用希腊语写成并筛选；人工标注进行中） | 0 |
+| 16 个 `*_greeklish_fixed` 任务 | 对应希腊语任务的数据集，按规则转写；数据在 `greeklish_fixed/` 里 | 与希腊语任务相同，只是换成拉丁字母：ASEP、Medical MCQA、INCLUDE、Belebele、XQuAD、FLORES 两个方向、MultiBLiMP、ILSP MMLU、ARC-Easy 和 ARC-Challenge、HellaSwag、WinoGrande、XNLI、TruthfulQA mc2、Global-MMLU | 同希腊语任务 | 同希腊语任务 | 同希腊语任务 |
 | `ilspgreekmmlu` | `ilsp/mmlu_greek` | 选择题 | 14,042，57 学科 | 机翻 | 5 |
-| `ilspgreekmmlu_gen` | `ilsp/mmlu_greek` | 生成式，模型写字母；prompt 与 `ilspgreekmmlu` 逐字节相同 | 14,042，57 学科 | 机翻 | 5 |
+| `ilspgreekmmlu_gen` | `ilsp/mmlu_greek` | 生成式，模型写字母；prompt 与 `ilspgreekmmlu` 相同 | 14,042，57 学科 | 机翻 | 5 |
 | `ilspgreekmmlupro` | `ilsp/MMLU-Pro_greek` | 生成式，10 选 1 | 12,032 | 机翻 | 0 |
 | `ilspgreekarc_easy` / `_challenge` | `ilsp/arc_greek` | 选择题 | 2,376 / 1,168 | 机翻 | 25 |
 | `ilspgreekhellaswag` | `ilsp/hellaswag_greek` | 选择题 | 10,024 | 机翻 | 10 |
@@ -67,7 +75,11 @@ lm-eval-adapted/lm-evaluation-harness/lm_eval/tasks/
 | `arc_challenge_mt_el` | `LumiOpen/arc_challenge_mt` | 选择题 | ARC-Challenge 的**另一个机翻版本** —— 可以和 `ilspgreekarc_challenge` 对照，用来估计翻译带来的方差 |
 | `multiblimp_ell` / `multiblimp_grc` | `jumelet/multiblimp` | 选择题 | 最小对立对语法性判断。`grc` 是**古希腊语** |
 
-英文的 `mmlu`、`mmlu_pro`、`winogrande`、`mgsm`、`ifeval` 作为防遗忘的对照。
+英语任务作为防遗忘的对照。计划里：`mmlu`、`arc_challenge`、`hellaswag`、`winogrande` 所有模型都跑；`mmlu_generative`、`ifeval`、`gsm8k_cot_zeroshot` 只给对话模型；`gsm8k_cot`（提示里带 8 个解题示例）只给基座模型。ARC、HellaSwag、WinoGrande、GSM8K 分别是 `ilspgreekarc_challenge`、`ilspgreekhellaswag`、`ilspgreekwinogrande`（它的过滤见「没有包含什么，以及为什么」）和 `ilspgreekmgsm` 的英语对应任务。
+
+### Greeklish 与保留率
+
+Greeklish 任务的题目、shots、指标和打分都与它的希腊语任务相同，只换了文字系统。两边用同一种 prompt 格式跑，三个数一起报：希腊语分数、Greeklish 分数、保留率（Greeklish ÷ 希腊语）。拼写是固定的，每个字母只有一种拉丁写法，这样分数的变化反映的是换文字系统，而不是拼写噪声；只有 `greeklishmmlu_noisy` 用随机的真实拼写变体。数据怎么转写、检查了什么，见 `lm_eval/tasks/greeklish_fixed/README.md`。
 
 ## 怎么跑
 
@@ -92,9 +104,9 @@ lm-eval --model hf --model_args pretrained=<model>,dtype=bfloat16 \
 
 **选择题任务一个 token 都不生成。** 打分是比较给定选项的 log-likelihood，所以空输出不可能发生，chat template 只是改变了周围的上下文。公开的希腊语数字都是裸 few-shot likelihood，所以「裸」买到的是可比性。在这里套模板也说得过去 —— 如果你关心的是模型部署形态下的表现 —— 但要预期到数字会变，并且明说变了。
 
-**生成式任务才是取舍真正咬人的地方。** 一个在 chat template 背后微调出来的模型，会把裸 prompt 当成分布外输入，经常立刻吐 EOS —— harness 记成空串、所有指标判失败，于是任务读 0，而这跟能力毫无关系。反过来也成立：一个从没见过模板的 base checkpoint，套上模板也会被拖累。所以「base 和微调后走完全相同的路径」与「各自走原生格式」在生成式任务上是真冲突，**选哪个取决于你要下什么结论**。两种都报、并注明哪个是哪个，成本是多跑一次，换来的是没有歧义。
+**生成式任务才是取舍真正咬人的地方。** 一个在 chat template 背后微调出来的模型，会把裸 prompt 当成分布外输入，经常立刻吐 EOS —— harness 记成空串、所有指标判失败，于是任务读 0，而这跟能力毫无关系。反过来也成立：一个从没见过模板的 base checkpoint，套上模板也会被拖累。所以「base 和微调后走完全相同的路径」与「各自走原生格式」在生成式任务上是真冲突。
 
-**先查一件事：你的 base 模型是不是已经认识自己的模板。** 有些 checkpoint 认识，通常是因为 mid-training 阶段混了对话数据 —— 拿几条 prompt 套模板试一下就能看出来（回答是否切题、是否在轮次结束符处停下）。如果 base 认识，上面那个冲突就不存在了：两边都可以套模板，既同路径又原生。
+**本工具的规则：每个模型走自己的原生格式，各用各的计划。** 基座模型（没有做过指令或对话微调的）用 `config/plan_base.yaml`：只跑裸 prompt，即使它的分词器自带 chat template、即使它看起来能跟着模板作答也一样。除了对数似然任务，它只跑提示本身就说明了该写什么的生成任务：抽取式问答、翻译、带解题示例的数学应用题。写选项字母、指令遵循、自由作答和 0-shot 推理不给基座跑：没有示例也没有模板时，这些测到的是提示而不是模型。做过指令或对话微调的模型用 `config/plan_instruct.yaml`：同样的对数似然行，加上所有生成任务的对话模板版，其中一部分再开思考跑一遍。两类模型的对数似然分数可以直接比；基座模型的裸 prompt 生成分数和对话模型的模板分数各自是该模型的原生数字，走的不是同一条路径，放在一起时要注明哪个是哪个。
 
 **空输出本身就是一个发现。** 微调后的模型还答不答裸 prompt，是指令微调改变的东西之一，不只是个要靠配置绕开的 artifact。生成诊断的 `terminated` 和 `empty` 两行直接测它 —— 所以即便裸 prompt 跑出来的数字不作为主结果，留一份也有价值。
 
@@ -107,7 +119,7 @@ lm-eval --model hf --model_args pretrained=<model>,dtype=bfloat16 \
 选择题 benchmark 排序的是给定选项的 log-likelihood，模型一个 token 都不生成，所以它们看不见模型会不会停、是否用希腊语作答、有没有原地打转。下面这个脚本读你已经产出的 sample dump：
 
 ```bash
-python -m greekeval.failure_profile --runs base=runs/eval/base sft=runs/eval/sft \
+python -m greekeval.failure_profile --runs base=runs/eval/<模型键> sft=runs/eval/<模型键> \
     --tokenizer <model> [--json profile.json]
 ```
 
@@ -115,9 +127,13 @@ python -m greekeval.failure_profile --runs base=runs/eval/base sft=runs/eval/sft
 
 ## 坑
 
+**带推理的 chat template 默认会打开思考块 —— 不关掉的话，所有生成式分数都是错的。** Qwen3.5 和 K2-Horizon 的模板在生成提示末尾加 `<think>\n` / `<ifm|think>\n`，模型会先推理，harness 于是截断或抽错答案。Qwen 传 `enable_thinking=false`；K2 没有这个开关，所以 fork 加了模型参数 `chat_template_suffix`（例如 `"</ifm|think>"`），原样接在渲染好的生成提示后面。对话模板的运行还要传 `--gen_kwargs '{"until": ["<轮次结束符>"]}'`：Qwen 基座的快照没有 `generation_config.json`，分词器的 eos 是 `<|endoftext|>`，不传的话会一直生成到上限；而且任务自带的换行停止串（MGSM、Civics QA）会把多行的对话回答在第一行后截断。注意 fork 在套模板时会自动打开 `--fewshot_as_multiturn`；K2 需要 `--fewshot_as_multiturn false`，因为它的模板拒绝没有 `reasoning_content` 字段的 assistant 消息。
+
+**`ilsp/ifeval_greek` 把数值参数存成了浮点数**（`num_words: 300.0`），而指令检查器拿它们当下标用。`ilspgreekifeval/utils.py` 在 `build_description` 之前把整数值的浮点数转成 int，否则每一行都会抛 `TypeError` —— 而且是在所有生成都已经花完钱之后。
+
 **ROUGE 对希腊语静默地恒为 0。** `rouge_score` 的分词器把 `[a-z0-9]` 之外的字符全部替换成空格，于是希腊语文本分词后是空列表，**两句完全相同的希腊语也得 0 分**。`ilspgreektruthfulqa_gen` 已经换上 Unicode 分词器修掉了；但 **lm-eval 里任何其他用 ROUGE 给希腊语生成打分的地方都有同一个洞**。BLEU 不受影响（sacrebleu 用 `tokenize="intl"`）。
 
-**数字与 ILSP 协议可比，但不会逐位相同。** prompt 跟着他们的 lighteval fork，但我们没有复现他们实现里的机械缺陷（Python 三引号字符串带进来的缩进伪影、`Aπάντηση` 里的拉丁字母 `A`、被截断的 primer 句子），而且 lm-eval 把 TruthfulQA 的 mc1/mc2 当两个独立任务算，lighteval 是合并成一个候选列表算的。对照验证：在一个 MMLU 学科上（135 题、5-shot、同一模型），两套实现的结果相差不到一个标准误。
+**数字与 ILSP 协议可比，但不会逐位相同。** prompt 跟着他们的 lighteval fork，但没有复现他们实现里的机械缺陷（Python 三引号字符串带进来的缩进伪影、`Aπάντηση` 里的拉丁字母 `A`、被截断的 primer 句子），而且 lm-eval 把 TruthfulQA 的 mc1/mc2 当两个独立任务算，lighteval 是合并成一个候选列表算的。对照验证：在一个 MMLU 学科上（135 题、5-shot、同一模型），两套实现的结果相差不到一个标准误。
 
 **希腊字母不是拉丁字母。** `ilspgreekmmlu` 和 `greekmmlu` 打分用的都是希腊字母 `Α/Β/Γ/Δ`（U+0391–0394），不是拉丁 `A/B/C/D` —— 它们是不同的 token，先验也不同。如果你要新增选择题任务，**跟上现有约定**，否则两者之间的比较会被标签选择污染。
 
@@ -125,13 +141,15 @@ python -m greekeval.failure_profile --runs base=runs/eval/base sft=runs/eval/sft
 
 **长 few-shot 上下文在大 batch 下会 OOM。** 4B 模型跑 5-shot MMLU、`--batch_size 16` 时试图分配 37 GiB 的 logits，而卡只有 48 GiB。用 4，或者 `--batch_size auto`。
 
-**只有 `ilspgreekifeval` 能测终止率**，因为它是唯一配置了 `until: []` 的任务。其他任务 lm-eval 都会在停止串处截断生成。
+**只有 IFEval 类任务能测终止率**（`ilspgreekifeval`、`greek_ifeval*`），因为只有它们配置了 `until: []`。其他任务 lm-eval 都会在停止串处截断生成。
+
+**生成上限太小，测到的是分词器。** 同样的内容，有些分词器写希腊语要用英语两到四倍的 token，所以对一个模型够用的上限会截断另一个模型的回答。两个计划设的各项上限，以及唯一一个刻意保留小上限的任务，见 [`GREEK_BENCHMARKS.md`](GREEK_BENCHMARKS.md#generation-caps)；分数只有在同一上限下才可比，这也是上限写进 run 目录名的原因。
 
 **benchmark 数据绝不能进训练集。** 任何由强模型生成的合成数据，都要重跑一遍评测黑名单 —— 它可能逐字复现 benchmark 里的题目。
 
 ## 没有包含什么，以及为什么
 
-- **`ilsp/winogrande_greek`** —— 该数据集的 `sentence`、`option1`、`option2` 仍然是**英文**，希腊语只存在于 `multiple_choice_targets`，而且它的两个候选是各自独立机翻的（抽样 100 条：14% 整句被翻成了不同版本，7% 只在一个分支里留着拉丁字母人名，模型可以靠这个表面线索作弊）。ILSP 自己的套件里也没有 winogrande 任务。
+- **`ilsp/winogrande_greek`** —— *现已作为 `ilspgreekwinogrande` 纳入，经过过滤。* 该数据集的 `sentence`、`option1`、`option2` 仍然是**英文**，希腊语只存在于 `multiple_choice_targets`，而且它的两个候选是各自独立机翻的。在完整的 validation 集上统计：18.9% 的句对整句被翻成了不同版本，0.5% 只在一个分支里留着拉丁字母人名。这两类都在 `process_docs` 里剔除（1,267 行里留下 1,021 行；few-shot 池按同样方式过滤），留下的句对按上游 `winogrande` 的方式打分：共同前缀作上下文，只比较不同的后半部分。ILSP 自己的套件里没有 winogrande 任务；这里的分数与在未过滤句对上算出的任何数字都不可比。
 - **MT-Bench Greek、Arena-Hard Greek** —— 多轮对话和成对判分装不进 lm-eval。由评测工具的 judge（`greekeval/judge/`）负责，ILSP 的希腊语 judge prompt 在 `ilsp-assets/`。
 - **`ilsp/greek_lyceum_mathematics`** —— 答案是完整的解题过程，所以在成为任务之前需要先定打分方式（judge，还是从最后一行抽取答案）。
 - **把 ILSP 的 lighteval fork 直接当 runner 用** —— 测过，否掉了。它把 torch 钉在 `<2.5`，导致 transformers 被压到 4.46，加载不了较新的模型架构；而且要改六处才能跑通一次。值得拿的是它的希腊语 IFEval 约束库，其余每个任务不过是一个约 20 行的 prompt 函数。

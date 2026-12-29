@@ -1,7 +1,11 @@
-"""The headline table: one row per benchmark and protocol, one column per model.
+"""The headline table: one row per benchmark and protocol, one column per model. It has a row for every task of the
+two complete plans (config/plan_base.yaml, config/plan_instruct.yaml), think-off and raw; think-on scores are in export_scores' table only. A line added
+to a plan needs a row in METRICS below to show up here.
 
     python -m greekeval.collect [--root runs/eval] [--protocol chat|raw] [--csv report.csv] [--md report.md]
 
+Chat-template runs of a model whose registry entry has no `turn_end` (a base model: raw prompts only) are left out,
+also when their folders exist.
 Every row shows one exact run setting, i.e. one run folder name; a row never mixes two. When models were run with
 different caps or item limits for the same task and protocol, each setting gets its own row, and the cap or limit is
 in the row's label ([cap64], [limit40]): the full-set rows come first.
@@ -14,7 +18,7 @@ import glob
 import json
 import os
 
-from .models import MODELS
+from .models import MODELS, raw_only
 from .paths import proj
 from .plan import parse_run_name
 
@@ -65,11 +69,12 @@ METRICS = [
     ("IFEval el · inst loose",                 "ilspgreekifeval", 0, OFF, "ilspgreekifeval",           "inst_level_loose_acc,none"),
     ("IFEval English · inst strict",           "ifeval", 0, OFF, "ifeval",                             "inst_level_strict_acc,none"),
     ("MGSM el (flexible)",                     "ilspgreekmgsm", 8, OFF, "ilspgreekmgsm",               "exact_match,flexible-extract"),
+    ("MMLU-Pro el (MT)",                       "ilspgreekmmlupro", 0, OFF, "ilspgreekmmlupro",         "exact_match,none"),
     ("Civics QA el · BLEU",                    "ilspgreekcivicsqa", 0, OFF, "ilspgreekcivicsqa",       "bleu,none"),
     ("FLORES en→el · chrF",                    "ilspgreekflores_en_el", 0, OFF, "ilspgreekflores_en_el", "chrf,none"),
     ("FLORES el→en · chrF",                    "ilspgreekflores_el_en", 0, OFF, "ilspgreekflores_el_en", "chrf,none"),
     ("TruthfulQA el gen · bleu_acc",           "ilspgreektruthfulqa_gen", 0, OFF, "ilspgreektruthfulqa_gen", "bleu_acc,none"),
-    # Greek tasks that ship with upstream lm-eval (the last section of plan_full.yaml)
+    # Greek tasks that ship with upstream lm-eval
     ("Global-MMLU el",                         "global_mmlu_full_el", 5, RAW, "global_mmlu_full_el",   "acc,none"),
     ("INCLUDE el (native exams) 0-shot",       "include_base_44_greek", 0, RAW, "include_base_44_greek", "acc,none"),
     ("INCLUDE el 5-shot, Greek instruction",   "include_base_44_greek_few_shot_og", 5, RAW, "include_base_44_greek_few_shot_og", "acc,none"),
@@ -82,6 +87,39 @@ METRICS = [
     ("MultiBLiMP Ancient Greek",               "multiblimp_grc", 0, RAW, "multiblimp_grc",             "acc,none"),
     ("XQuAD el · F1",                          "xquad_el", 0, OFF, "xquad_el",                         "f1,none"),
     ("XQuAD el · exact match",                 "xquad_el", 0, OFF, "xquad_el",                         "exact_match,none"),
+    # more English guards
+    ("ARC-Challenge English (guard)",          "arc_challenge", 25, RAW, "arc_challenge",              "acc_norm,none"),
+    ("HellaSwag English (guard)",              "hellaswag", 10, RAW, "hellaswag",                      "acc_norm,none"),
+    ("WinoGrande English (guard)",             "winogrande", 5, RAW, "winogrande",                     "acc,none"),
+    ("GSM8K English 0-shot (flexible)",        "gsm8k_cot_zeroshot", 0, OFF, "gsm8k_cot_zeroshot",     "exact_match,flexible-extract"),
+    ("GSM8K English 8-shot (flexible)",        "gsm8k_cot", 8, RAW, "gsm8k_cot",                       "exact_match,flexible-extract"),
+    # Greek-IFEval (section G): the two splits; all 650 = (400 x standard + 250 x hard) / 650 at prompt level,
+    # (778 x standard + 989 x hard) / 1,767 at instruction level
+    ("Greek-IFEval Standard · prompt strict",  "greek_ifeval_standard", 0, OFF, "greek_ifeval_standard", "prompt_level_strict_acc,none"),
+    ("Greek-IFEval Standard · inst strict",    "greek_ifeval_standard", 0, OFF, "greek_ifeval_standard", "inst_level_strict_acc,none"),
+    ("Greek-IFEval Hard · prompt strict",      "greek_ifeval_hard", 0, OFF, "greek_ifeval_hard",       "prompt_level_strict_acc,none"),
+    ("Greek-IFEval Hard · inst strict",        "greek_ifeval_hard", 0, OFF, "greek_ifeval_hard",       "inst_level_strict_acc,none"),
+    ("Greek-IFEval all 650 · prompt strict",   "greek_ifeval", 0, OFF, "greek_ifeval",                 "prompt_level_strict_acc,none"),
+    ("Greek-IFEval all 650 · inst strict",     "greek_ifeval", 0, OFF, "greek_ifeval",                 "inst_level_strict_acc,none"),
+    # Greeklish, fixed spelling (section H): each row is read next to the row of its Greek task, same metric
+    ("Greeklish · GreekMMLU 5-shot",           "greeklishmmlu_fixed", 5, RAW, "greeklishmmlu_fixed",   "acc,none"),
+    ("Greeklish (noisy) · GreekMMLU 5-shot",   "greeklishmmlu_noisy", 5, RAW, "greeklishmmlu_noisy",   "acc,none"),
+    ("Greeklish · ASEP exams",                 "ilspgreekasep_greeklish_fixed", 5, RAW, "ilspgreekasep_greeklish_fixed", "acc,none"),
+    ("Greeklish · Medical MCQA",               "ilspgreekmedicalmcqa_greeklish_fixed", 15, RAW, "ilspgreekmedicalmcqa_greeklish_fixed", "acc,none"),
+    ("Greeklish · INCLUDE el 0-shot",          "include_base_44_greek_greeklish_fixed", 0, RAW, "include_base_44_greek_greeklish_fixed", "acc,none"),
+    ("Greeklish · Belebele el",                "belebele_ell_Grek_greeklish_fixed", 5, RAW, "belebele_ell_Grek_greeklish_fixed", "acc,none"),
+    ("Greeklish · MultiBLiMP el",              "multiblimp_ell_greeklish_fixed", 0, RAW, "multiblimp_ell_greeklish_fixed", "acc,none"),
+    ("Greeklish · MMLU el (MT)",               "ilspgreekmmlu_greeklish_fixed", 5, RAW, "ilspgreekmmlu_greeklish_fixed", "acc,none"),
+    ("Greeklish · ARC-Challenge el (MT)",      "ilspgreekarc_challenge_greeklish_fixed", 25, RAW, "ilspgreekarc_challenge_greeklish_fixed", "acc_norm,none"),
+    ("Greeklish · ARC-Easy el (MT)",           "ilspgreekarc_easy_greeklish_fixed", 25, RAW, "ilspgreekarc_easy_greeklish_fixed", "acc_norm,none"),
+    ("Greeklish · HellaSwag el (MT)",          "ilspgreekhellaswag_greeklish_fixed", 10, RAW, "ilspgreekhellaswag_greeklish_fixed", "acc_norm,none"),
+    ("Greeklish · WinoGrande el (MT)",         "ilspgreekwinogrande_greeklish_fixed", 5, RAW, "ilspgreekwinogrande_greeklish_fixed", "acc,none"),
+    ("Greeklish · XNLI el",                    "xnli_el_greeklish_fixed", 0, RAW, "xnli_el_greeklish_fixed", "acc,none"),
+    ("Greeklish · TruthfulQA el mc2",          "ilspgreektruthfulqa_mc2_greeklish_fixed", 0, RAW, "ilspgreektruthfulqa_mc2_greeklish_fixed", "acc,none"),
+    ("Greeklish · Global-MMLU el",             "global_mmlu_full_el_greeklish_fixed", 5, RAW, "global_mmlu_full_el_greeklish_fixed", "acc,none"),
+    ("Greeklish · XQuAD el · F1",              "xquad_el_greeklish_fixed", 0, OFF, "xquad_el_greeklish_fixed", "f1,none"),
+    ("Greeklish · FLORES en→el · chrF",        "ilspgreekflores_en_el_greeklish_fixed", 0, OFF, "ilspgreekflores_en_el_greeklish_fixed", "chrf,none"),
+    ("Greeklish · FLORES el→en · chrF",        "ilspgreekflores_el_en_greeklish_fixed", 0, OFF, "ilspgreekflores_el_en_greeklish_fixed", "chrf,none"),
 ]
 
 
@@ -90,6 +128,8 @@ def load(root: str) -> dict[tuple[str, str], dict]:
     out = {}
     for f in sorted(glob.glob(os.path.join(root, "*", "*", "*", "results_*.json"))):
         model, run = f[len(root) + 1:].split(os.sep)[:2]
+        if raw_only(model) and (parse_run_name(run) or {}).get("template") == "chat":
+            continue                                         # a base model is read from its raw runs only
         r = json.load(open(f))
         out[(model, run)] = {f"{task}|{k}": v for task, m in r["results"].items() for k, v in m.items()
                              if isinstance(v, (int, float))}
@@ -159,6 +199,8 @@ def main() -> None:
                 if any(v is not None for v in cells):
                     rows.append((label + (f" [{tag}]" if tag and not label.startswith("  ") else ""), str(shots), cells))
 
+    if not rows:
+        raise SystemExit(f"no results under {root} for a row of the table")
     w = max(len(r[0]) for r in rows) + 1
     cw = [max(10, len(m)) for m in models]
     head = f"{'metric':<{w}} {'shot':>4} " + " ".join(f"{m:>{c}}" for m, c in zip(models, cw))

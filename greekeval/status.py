@@ -106,18 +106,22 @@ def render(plan: list[dict], known: set[str], runs_root: str, limit: int | None 
         for mm, run in inflight:           # lm-eval creates the run folder only when it writes the results
             if mm == m:
                 states[run] = "running"
-        todo = [n for n in names if n not in states
-                and not (parse_run_name(n)["think"] == "on" and not MODELS[m].get("think"))
+        # the plan's lines that apply to the model: no think-on line without a think block, no chat line without
+        # `turn_end` (a base model runs raw prompts only). A folder of a line that does not apply is an "other run".
+        mine = [n for n in names
+                if not (parse_run_name(n)["think"] == "on" and not MODELS[m].get("think"))
                 and not (parse_run_name(n)["template"] == "chat" and not MODELS[m].get("turn_end"))]
-        done = sum(states.get(n) == "ok" for n in names)
-        other = sum(1 for run, s in states.items() if run not in names and s == "ok")
-        rows.append((m, f"{done}/{done + len(todo) + sum(states.get(n) in ('partial', 'dup', 'running') for n in names)}",
-                     str(len(todo)), str(sum(states.get(n) == "running" for n in names)), str(other)))
+        todo = [n for n in mine if n not in states]
+        done = sum(states.get(n) == "ok" for n in mine)
+        other = sum(1 for run, s in states.items() if run not in mine and s == "ok")
+        rows.append((m, f"{done}/{done + len(todo) + sum(states.get(n) in ('partial', 'dup', 'running') for n in mine)}",
+                     str(len(todo)), str(sum(states.get(n) == "running" for n in mine)), str(other)))
     w = max([len(r[0]) for r in rows] + [5]) + 1
     head = "model".ljust(w) + "plan done".rjust(11) + "to do".rjust(7) + "running".rjust(9) + "other runs".rjust(12)
     lines = [head, "-" * len(head)] + [m.ljust(w) + a.rjust(11) + b.rjust(7) + c.rjust(9) + d.rjust(12) for m, a, b, c, d in rows]
     lines += ["", "plan done = runs of the plan's lines that apply to the model; other runs = results that are no line of",
-              "this plan (a task of another plan file, a cap or item limit it does not use, a commented-out line).",
+              "this plan (a task of another plan file, a cap or item limit it does not use, a commented-out line, a chat line",
+              "of a model without `turn_end`).",
               "Line by line: run_suite --list.",
               "", f"live python jobs: {len(live)}"]
     for d in live:
@@ -132,8 +136,8 @@ def render(plan: list[dict], known: set[str], runs_root: str, limit: int | None 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--plan", help="the plan to count against (default: config/plan.yaml; plan_full.yaml for the "
-                                   "full inventory)")
+    ap.add_argument("--plan", help="the plan to count against: plan_base.yaml or plan_instruct.yaml (default: "
+                                   "config/plan.yaml, the short selection)")
     ap.add_argument("--runs", default="runs", help="folder that holds eval/ (default: runs)")
     ap.add_argument("--limit", type=int, help="the folder holds trial runs made with --limit N: count the plan's "
                                               "lines by their ...__limit<N> folders")

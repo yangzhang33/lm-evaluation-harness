@@ -1,7 +1,6 @@
-# The evaluation plan: what the driver runs by default. A short selection: the benchmarks that say the most about a
-# model's Greek for the least compute. Every other run the toolkit knows (all tasks under all protocols, the think-on
-# and letter-writing diagnostics, the English guards, the upstream Greek tasks) is in config/plan_full.yaml; run that
-# file with `--plan plan_full.yaml`.
+# What the driver runs when no --plan is given: a short selection for a quick look at a chat model, the benchmarks
+# that say the most about a model's Greek for the least compute. A campaign uses the two complete plans instead:
+# `--plan plan_base.yaml` for a base model, `--plan plan_instruct.yaml` for an instruction- or chat-tuned one.
 #
 # The driver makes every line that is not commented out, for every model you name
 # (`python -m greekeval.run_suite --models <key> ...`), and skips a run whose output folder already holds results.
@@ -50,16 +49,14 @@ runs:
   # prompt asks for the letter inside \boxed{}. A chat-tuned model explains before it answers, hence the cap.
   - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, max_gen_toks: 1024}
   # The same with the think block open: the model reasons first, and lm-eval scores what follows the reasoning. A
-  # model without a think block skips this line. 3,072 tokens hold the reasoning and the answer. That is too small
-  # for a chat-tuned model, which can reason for thousands of tokens on one question: a quarter of the answers were
-  # cut in mid-reasoning. The commented line has 8,192, where what is still cut is mostly loops; it is far slower,
-  # since a batch runs until its longest answer ends (give it a larger `--batch_size` if memory allows). Scores
-  # compare only at the same cap: use one of the two lines for all the models you compare.
-  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 3072}
-  # - {task: greekmmlu_gen_boxed,    form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
+  # model without a think block skips this line. 8,192 tokens hold the reasoning and the answer. At the earlier
+  # 3,072 a chat-tuned model, which can reason for thousands of tokens on one question, had a quarter of its answers
+  # cut in mid-reasoning; at 8,192 what is still cut is mostly loops. It is slow, since a batch runs until its
+  # longest answer ends (give it a larger `--batch_size` if memory allows). Scores compare only at the same cap.
+  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
   # The same on a raw prompt: the question as plain text, and the model continues it (64 tokens, the task's own cap).
-  # No chat template, so no think block to open or close. This is the line for a base model that has no chat template
-  # or does not follow the one it ships with; the two lines above are skipped or meaningless for it (see below).
+  # No chat template, so no think block to open or close. This is the line for a base model: it runs raw prompts
+  # only, and the two lines above are skipped for it (see below).
   # - {task: greekmmlu_gen_boxed,    form: B, shots: 0,  batch: 8}
 
   # ---- Reading: Belebele, the model writes the option letter. ------------------------------------------------------
@@ -68,32 +65,31 @@ runs:
 
   # ---- Writing and using Greek. Think block closed. ----------------------------------------------------------------
   # FLORES: sentences translated by professionals. Into Greek scores the Greek the model writes, out of Greek what it
-  # understood. Read chrF. Both run at the task's own 100 tokens. Into Greek that is too small for some tokenizers,
-  # which need more than 100 tokens for a third of the sentences; the commented line has 256, which holds every
-  # sentence for every tokenizer tried. Scores compare only at the same cap: use one line for all the models.
-  # - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, template: chat}
-  # - {task: ilspgreekflores_en_el,  form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}
-  # - {task: ilspgreekflores_el_en,    form: C, shots: 0,  batch: 8, template: chat}
+  # understood. Read chrF. Both run at 256 tokens, not the task's own 100: some tokenizers need more than 100 tokens
+  # for a third of the sentences in Greek, and 256 holds every sentence for every tokenizer tried.
+  # - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}
+  # - {task: ilspgreekflores_el_en,    form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}
   # IFEval: instructions in Greek with constraints that rule checkers verify (length, format, words to use or to
-  # avoid). It moves independently of the knowledge scores.
-  # - {task: ilspgreekifeval,          form: C, shots: 0,  batch: 8, template: chat}
+  # avoid). It moves independently of the knowledge scores. 2,048 tokens, as for Greek-IFEval; the task's own is 1,280.
+  # - {task: ilspgreekifeval,          form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 2048}
   # MGSM: math word problems, the reasoning written out in Greek. 250 items: cheap, and worth a few points of noise.
   # The cap is set because lm-eval's default 256 tokens cut Greek chain-of-thought answers off.
   # - {task: ilspgreekmgsm,            form: D, shots: 8,  batch: 8, template: chat, max_gen_toks: 2048}
 
   # ---- For a base model: the other lines as raw completion. --------------------------------------------------------
-  # What a chat or think-on line does for a model is decided by its tokenizer files, not by whether it is a base or
-  # a chat model (the registry entry shows it: `turn_end`, `think`):
-  #   no chat template                        chat and think-on lines are skipped: only raw lines run
-  #   a chat template without a think block   chat lines run with the template; think-on lines are skipped
-  #   a chat template with a think block      both run: the block is forced closed, or left open
-  # The driver cannot tell whether a base model follows the template it ships with. If it does not (it repeats the
-  # instruction, or writes nothing), delete `turn_end` from its registry entry, so that the chat lines are skipped,
-  # and read it from the raw lines: uncomment these and the GreekMMLU one above.
+  # A base model (not instruction- or chat-tuned) runs raw prompts only, also when its tokenizer ships a chat
+  # template: its registry entry has no `turn_end` and no `think`. What a chat or think-on line does for a model is
+  # decided by those two fields:
+  #   no `turn_end` (a base model, or no chat template)   chat and think-on lines are skipped: only raw lines run
+  #   `turn_end`, no `think`                              chat lines run with the template; think-on lines are skipped
+  #   `turn_end` and `think`                              both run: the think block is forced closed, or left open
+  # The driver cannot tell a base model from a chat model, and add_model writes `turn_end` whenever the tokenizer has
+  # a template: delete `turn_end` and `think` from a base model's entry. Both lines switched on above are chat
+  # lines, so for a base model uncomment these and the raw GreekMMLU one above.
   # - {task: belebele_ell_Grek_gen,  form: B, shots: 5,  batch: 8}
-  # - {task: ilspgreekflores_en_el,  form: C, shots: 0,  batch: 8}
-  # - {task: ilspgreekflores_el_en,  form: C, shots: 0,  batch: 8}
-  # - {task: ilspgreekifeval,        form: C, shots: 0,  batch: 8}
+  # - {task: ilspgreekflores_en_el,  form: C, shots: 0,  batch: 8, max_gen_toks: 256}
+  # - {task: ilspgreekflores_el_en,  form: C, shots: 0,  batch: 8, max_gen_toks: 256}
+  # - {task: ilspgreekifeval,        form: C, shots: 0,  batch: 8, max_gen_toks: 2048}
   # - {task: ilspgreekmgsm,          form: D, shots: 8,  batch: 8, max_gen_toks: 2048}
 
   # ---- Log-likelihood versions: the model generates nothing, the harness ranks the options. ------------------------

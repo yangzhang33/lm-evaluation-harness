@@ -20,6 +20,8 @@ Columns
                       cannot hold several turns gets them inside one user turn); empty without exemplars or template
   note                known caveats
 Everything but `note` is read from the results json itself, so a run made without the driver is described the same way.
+Left out: the chat-template runs of a model whose registry entry has no `turn_end` (a base model runs raw prompts
+only); their folders stay on disk, and the tool prints how many it left out.
 """
 from __future__ import annotations
 
@@ -30,8 +32,9 @@ import json
 import math
 import os
 
+from .models import raw_only
 from .paths import proj
-from .plan import model_args_of, settings_from_results, top_level_tasks, subtree
+from .plan import model_args_of, parse_run_name, settings_from_results, top_level_tasks, subtree
 
 OUT = "reports/eval_results/all_scores.csv"
 NOTES = {"ilspgreekmgsm__fs8__chat__think-off__cap256":
@@ -72,8 +75,11 @@ def main() -> None:
     ap.add_argument("--runs", default="runs", help="folder that holds eval/ (default: runs)")
     ap.add_argument("--out", default=OUT)
     args = ap.parse_args()
-    rows = []
+    rows, left_out = [], []
     for (model, run), f in sorted(latest_results(proj(os.path.join(args.runs, "eval"))).items()):
+        if raw_only(model) and (parse_run_name(run) or {}).get("template") == "chat":
+            left_out.append(model)                           # a base model is read from its raw runs only
+            continue
         r = json.load(open(f))
         shots, ns, limit = r.get("n-shot", {}) or {}, r.get("n-samples", {}) or {}, (r.get("config") or {}).get("limit")
         how = protocol(r)
@@ -100,6 +106,9 @@ def main() -> None:
         w = csv.DictWriter(fh, fieldnames=FIELDS); w.writeheader(); w.writerows(rows)
     print(f"{args.out}: {len(rows)} rows, {len({r['model'] for r in rows})} models, "
           f"{len({(r['model'], r['run']) for r in rows})} (model, run) folders")
+    if left_out:
+        print("left out, chat-template runs of models without `turn_end` in the registry (base models): "
+              + ", ".join(f"{m} {left_out.count(m)}" for m in dict.fromkeys(left_out)))
 
 
 if __name__ == "__main__":

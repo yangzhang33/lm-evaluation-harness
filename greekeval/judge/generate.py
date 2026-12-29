@@ -139,6 +139,9 @@ def main() -> None:
         if MODELS[key].get("judge") is False:
             raise SystemExit(f"{key} is marked `judge: false` in the registry: its template output is an artifact, "
                              "not an answer")
+        if not MODELS[key].get("turn_end"):
+            raise SystemExit(f"{key} has no `turn_end` in the registry (a base model, or no chat template): the judge "
+                             "sets are chat prompts, so it cannot be generated for")
         local_path(MODELS[key]["path"], MODELS[key].get("revision"), download=True)   # fail fast, download once
     for key in args.models:
         tok, model, spec, m = load(key, args.gpu)

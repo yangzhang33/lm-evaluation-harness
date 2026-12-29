@@ -8,9 +8,12 @@ Fields of one model:
   path               local model directory (a relative path is taken from the project root, see paths.proj), or a
                      Hugging Face Hub id `org/name`, downloaded into the HF cache before the first run (see hub.py)
   revision           with a Hub id: the branch, tag or commit to use (default: main)
-  turn_end           the chat template's end-of-turn token, used as the generation stop; absent = no chat template,
-                     the plan's chat lines are skipped
-  think              how the think block is closed: "enable_thinking" (template switch) or "suffix" (closing tag appended)
+  turn_end           the chat template's end-of-turn token, used as the generation stop. Only for instruction- or
+                     chat-tuned models. Absent = raw prompts only: the plan's chat lines are skipped. That is the
+                     entry of a base model, whether or not its tokenizer ships a chat template, and of a model
+                     without a template
+  think              how the think block is closed: "enable_thinking" (template switch) or "suffix" (closing tag appended).
+                     Only with turn_end; absent = the think-on lines are skipped
   think_end          the closing think tag, when it is not "</think>" (enable_thinking) or "</ifm|think>" (suffix)
   trust_remote_code  passed to lm-eval / transformers
   mcq_batch          "half" = run the likelihood and letter groups at half the group's batch size
@@ -36,3 +39,10 @@ if os.path.exists(REGISTRY):           # missing = empty: the driver creates it 
 
 MODELS: dict[str, dict] = _cfg.get("models") or {}
 JUDGE_BASELINE: str | None = _cfg.get("judge_baseline")
+
+
+def raw_only(key: str) -> bool:
+    """True for a registry model without `turn_end`: a base model (or one without a chat template), which runs raw
+    prompts only. Chat-template results that exist for such a model (made before its entry lost `turn_end`) are
+    left on disk and left out of the tables. A model that is not in the registry is not judged here: False."""
+    return key in MODELS and not MODELS[key].get("turn_end")

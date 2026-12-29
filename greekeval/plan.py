@@ -205,7 +205,7 @@ def _entry(r, where: str) -> dict:
 
 def plan_path(arg: str | None = None) -> str:
     """The plan file an option names: an absolute path, a path from the project root or from the toolkit folder, or
-    just the name of a file in config/ (`plan_full.yaml`). No argument: the default plan, config/plan.yaml."""
+    just the name of a file in config/ (`plan_base.yaml`). No argument: the default plan, config/plan.yaml."""
     if not arg:
         return os.path.join(CONFIG_DIR, "plan.yaml")
     tries = [arg] if os.path.isabs(arg) else [proj(arg), os.path.join(EVAL_DIR, arg), os.path.join(CONFIG_DIR, arg)]

@@ -1,5 +1,7 @@
 # local configuration: model paths and names stay on the machine
 config/models.yaml
+# results made on this machine, one folder per model (results/README.md says where each model is)
+results/
 # outputs, when no project_root is set
 runs/
 data/

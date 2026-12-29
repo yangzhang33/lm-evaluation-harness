@@ -20,7 +20,7 @@ A noisy-spelling variant exists only for GreekMMLU (`greeklishmmlu_noisy`, in `.
 
 ## Tasks
 
-Eval docs are the documents a task scores, after its own filters. Shots are those the toolkit uses for the Greek task (`config/plan_full.yaml`), and the metric is the headline metric (as in Table 2). The license is the one on the source dataset's card (XNLI's card states none: see the original XNLI release); the Greeklish data is derived from the source, so the source's license and citation apply.
+Eval docs are the documents a task scores, after its own filters. Shots are those the toolkit uses for the Greek task (`config/plan_base.yaml`, `config/plan_instruct.yaml`), and the metric is the headline metric (as in Table 2). The license is the one on the source dataset's card (XNLI's card states none: see the original XNLI release); the Greeklish data is derived from the source, so the source's license and citation apply.
 
 | Task | Source dataset, config (revision) | Splits: eval / shots | Eval docs | Shots | Metric | License of the source |
 |---|---|---|---:|---:|---|---|

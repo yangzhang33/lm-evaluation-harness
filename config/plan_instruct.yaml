@@ -1,0 +1,109 @@
+# The plan for an INSTRUCTION- or CHAT-TUNED model. Run it with `--plan plan_instruct.yaml`. The plan for a base model
+# is plan_base.yaml.
+#
+# What an instruct model is given:
+#   - every multiple-choice task, scored by log-likelihood on a raw prompt (form A): the model generates nothing, so
+#     these lines are the same as in plan_base.yaml and the scores of the two kinds of model compare directly;
+#   - every generative task with the model's own chat template, think block closed (`think-off`);
+#   - a few of them again with the think block open (`think: on`); a model without a think block skips those.
+# It is not given raw-completion lines for generative tasks: a chat-tuned model is used with its template.
+#
+# One line = one task under one protocol = one lm-eval call = one output folder, named after the settings
+# (<task>__fs<shots>__raw, ...__chat__think-off__cap<N>, ...__chat__think-on__cap<N>). Scores compare only at the
+# same cap.
+#
+#   task          one lm-eval task or group name
+#   form          A  multiple choice, log-likelihood: raw prompt, the model generates nothing
+#                 B  multiple choice, the model writes the option letter
+#                 C  open-ended generation, scored by rule checkers or against references
+#                 D  reasoning (chain of thought), scored on the final answer
+#                 The driver checks it against the task and uses it for the batch size of A and B lines only.
+#   shots         few-shot exemplars (lm-eval --num_fewshot)
+#   batch         batch size for a 4B model on a 48 GB card; for A and B the model's `mcq_batch` policy applies on top
+#   template      chat = the model's own chat template, and the generation stops at its turn-end token; a line
+#                 without it is a raw prompt
+#   think         on = the think block is left open so the model reasons first (only with template: chat)
+#   max_gen_toks  generation cap in new tokens; without it the task's own cap applies (lm-eval's default, 256, when
+#                 the task has none). The cap that takes effect is in the folder name (`cap<N>`).
+
+runs:
+  # ---- Greek, multiple choice by log-likelihood (raw prompt). -------------------------------------------------------
+  - {task: greekmmlu,                form: A, shots: 0,  batch: 8}
+  - {task: greekmmlu,                form: A, shots: 5,  batch: 4}
+  - {task: ilspgreekmmlu,            form: A, shots: 5,  batch: 4}
+  - {task: ilspgreekasep,            form: A, shots: 5,  batch: 4}
+  - {task: ilspgreekmedicalmcqa,     form: A, shots: 15, batch: 2}
+  - {task: ilspgreekarc_easy,        form: A, shots: 25, batch: 2}
+  - {task: ilspgreekarc_challenge,   form: A, shots: 25, batch: 2}
+  - {task: ilspgreekhellaswag,       form: A, shots: 10, batch: 4}
+  - {task: ilspgreekwinogrande,      form: A, shots: 5,  batch: 8}
+  - {task: belebele_ell_Grek,        form: A, shots: 5,  batch: 4}
+  - {task: ilspgreektruthfulqa_mc2,  form: A, shots: 0,  batch: 8}
+  - {task: include_base_44_greek_few_shot_og,      form: A, shots: 5,  batch: 4}
+  - {task: xnli_el,                                form: A, shots: 0,  batch: 8}
+  - {task: global_piqa_nonparallel_cloze_ell_grek, form: A, shots: 0,  batch: 8}
+  - {task: multiblimp_ell,                         form: A, shots: 0,  batch: 8}
+
+  # ---- Greek, the model writes the option letter. Chat template, think block closed. --------------------------------
+  # greekmmlu_gen_boxed (task version 2.0) also counts a response that is nothing but the option letter.
+  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, max_gen_toks: 1024}
+  - {task: greekmmlu_gen,            form: B, shots: 5,  batch: 8, template: chat}
+  - {task: ilspgreekmmlu_gen,        form: B, shots: 5,  batch: 8, template: chat}
+
+  # ---- Greek, open-ended and reasoning. Chat template, think block closed. ------------------------------------------
+  - {task: ilspgreekifeval,          form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 2048}
+  - {task: greek_ifeval_standard,    form: C, shots: 0,  batch: 8, template: chat}
+  - {task: greek_ifeval_hard,        form: C, shots: 0,  batch: 8, template: chat}
+  - {task: ilspgreekcivicsqa,        form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 100}
+  - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}
+  - {task: ilspgreekflores_el_en,    form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}
+  - {task: ilspgreektruthfulqa_gen,  form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 512}
+  - {task: xquad_el,                 form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 512}
+  - {task: ilspgreekmgsm,            form: D, shots: 8,  batch: 8, template: chat, max_gen_toks: 2048}
+  # MMLU-Pro: 12,032 items at up to 2,048 new tokens each; it dominates a campaign. Comment it out for a quick one.
+  - {task: ilspgreekmmlupro,         form: D, shots: 0,  batch: 8, template: chat}
+
+  # ---- English guards. ----------------------------------------------------------------------------------------------
+  - {task: mmlu,                     form: A, shots: 5,  batch: 4}
+  - {task: arc_challenge,            form: A, shots: 25, batch: 4}
+  - {task: hellaswag,                form: A, shots: 10, batch: 8}
+  - {task: winogrande,               form: A, shots: 5,  batch: 8}
+  - {task: mmlu_generative,          form: B, shots: 5,  batch: 8, template: chat}
+  - {task: ifeval,                   form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 2048}
+  # GSM8K with no worked examples in the prompt. A base model runs the 8-shot task (`gsm8k_cot`) instead.
+  - {task: gsm8k_cot_zeroshot,       form: D, shots: 0,  batch: 8, template: chat, max_gen_toks: 2048}
+
+  # ---- Think block OPEN: the model reasons before it answers; lm-eval strips the reasoning before scoring. ----------
+  # 8,192 tokens hold the reasoning and the answer. A model without a think block skips these lines. Compare each
+  # with the think-off line of the same task above.
+  # Report the truncation rate with every score of this block, per model and per task: an answer whose reasoning ran
+  # into the cap is scored as wrong, and how often that happens differs from model to model.
+  #     python -m greekeval.truncation --runs <runs folder>
+  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
+  - {task: ilspgreekifeval,          form: C, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
+  - {task: greek_ifeval_standard,    form: C, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
+  - {task: greek_ifeval_hard,        form: C, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
+  # MGSM with the think block open runs 0-shot, not with the 8 worked examples of its think-off line: exemplars that
+  # show a solution can hurt a reasoning model (noted in the DeepSeek-R1 paper). The two MGSM lines therefore differ
+  # in shots as well as in thinking.
+  - {task: ilspgreekmgsm,            form: D, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
+  - {task: ilspgreekmmlupro,         form: D, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
+  - {task: ifeval,                   form: C, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
+  - {task: gsm8k_cot_zeroshot,       form: D, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
+
+  # ---- Greeklish, fixed spelling: the same tasks in Latin script, same shots and prompt format. ---------------------
+  - {task: greeklishmmlu_fixed,                     form: A, shots: 5,  batch: 4}
+  - {task: ilspgreekmmlu_greeklish_fixed,           form: A, shots: 5,  batch: 4}
+  - {task: ilspgreekasep_greeklish_fixed,           form: A, shots: 5,  batch: 4}
+  - {task: ilspgreekmedicalmcqa_greeklish_fixed,    form: A, shots: 15, batch: 2}
+  - {task: ilspgreekarc_easy_greeklish_fixed,       form: A, shots: 25, batch: 2}
+  - {task: ilspgreekarc_challenge_greeklish_fixed,  form: A, shots: 25, batch: 2}
+  - {task: ilspgreekhellaswag_greeklish_fixed,      form: A, shots: 10, batch: 4}
+  - {task: ilspgreekwinogrande_greeklish_fixed,     form: A, shots: 5,  batch: 8}
+  - {task: belebele_ell_Grek_greeklish_fixed,       form: A, shots: 5,  batch: 4}
+  - {task: ilspgreektruthfulqa_mc2_greeklish_fixed, form: A, shots: 0,  batch: 8}
+  - {task: xnli_el_greeklish_fixed,                 form: A, shots: 0,  batch: 8}
+  - {task: multiblimp_ell_greeklish_fixed,          form: A, shots: 0,  batch: 8}
+  - {task: xquad_el_greeklish_fixed,                form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 512}
+  - {task: ilspgreekflores_en_el_greeklish_fixed,   form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}
+  - {task: ilspgreekflores_el_en_greeklish_fixed,   form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}
