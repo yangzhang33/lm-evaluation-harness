@@ -3,6 +3,10 @@ aggregate_metric_list:
   weight_by_size: true
 - metric: parsed
   weight_by_size: true
+- metric: exact_match_boxed_only
+  weight_by_size: true
+- metric: parsed_boxed_only
+  weight_by_size: true
 group: greekmmlu_gen_boxed_humanities
 group_alias: humanities_gen_boxed
 task:

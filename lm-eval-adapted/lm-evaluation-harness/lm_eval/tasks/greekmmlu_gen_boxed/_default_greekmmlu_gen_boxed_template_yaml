@@ -15,16 +15,24 @@ generation_kwargs:
 filter_list:
   - name: boxed
     filter:
-      # The letter inside the first \boxed{...}; Latin letters are mapped onto Greek by position in utils.
-      - function: regex
-        regex_pattern: "\\\\boxed\\{\\s*([ΑΒΓΔαβγδABCDabcd])\\s*\\}"
+      # The raw response goes to utils.process_results, which extracts the answer (utils.extract_answer): the letter
+      # inside the first \boxed{...}, or, since version 2.0, a response that is nothing but one option letter. The
+      # filter keeps its name so that the result keys stay `exact_match,boxed` and `parsed,boxed`.
       - function: take_first
 metric_list:
+  # exact_match and parsed follow the rule of version 2.0 (a box, or a bare letter); the *_boxed_only pair is the
+  # rule of version 1.0 (a box only), kept so that old and new runs can be compared.
   - metric: exact_match
     aggregation: mean
     higher_is_better: true
   - metric: parsed
     aggregation: mean
     higher_is_better: true
+  - metric: exact_match_boxed_only
+    aggregation: mean
+    higher_is_better: true
+  - metric: parsed_boxed_only
+    aggregation: mean
+    higher_is_better: true
 metadata:
-  version: 1.0
+  version: 2.0

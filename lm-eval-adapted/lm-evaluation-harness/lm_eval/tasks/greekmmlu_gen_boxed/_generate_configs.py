@@ -33,13 +33,14 @@ if __name__ == "__main__":
         out = {}
         for key, value in cfg.items():
             out[key] = rename(value) if key in ("include", "tag", "task", "group") else value
-        # The source groups aggregate the multiple-choice `acc`; a generative task reports `exact_match` and
-        # `parsed` instead, so the aggregate list is rewritten to those two.
+        # The source groups aggregate the multiple-choice `acc`; this task reports `exact_match` and `parsed`
+        # (a box or a bare letter) and their `_boxed_only` versions instead, so the aggregate list is rewritten
+        # to those four.
         if "aggregate_metric_list" in out:
             out["aggregate_metric_list"] = [
                 dict(entry, metric=metric)
                 for entry in out["aggregate_metric_list"] if entry.get("metric") == "acc"
-                for metric in ("exact_match", "parsed")
+                for metric in ("exact_match", "parsed", "exact_match_boxed_only", "parsed_boxed_only")
             ] + [entry for entry in out["aggregate_metric_list"] if entry.get("metric") != "acc"]
         if "group_alias" in out:
             out["group_alias"] = out["group_alias"] + "_gen_boxed"

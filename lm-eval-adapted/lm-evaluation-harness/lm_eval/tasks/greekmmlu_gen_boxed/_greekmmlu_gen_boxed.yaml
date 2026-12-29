@@ -5,6 +5,12 @@ aggregate_metric_list:
 - aggregation: mean
   metric: parsed
   weight_by_size: true
+- aggregation: mean
+  metric: exact_match_boxed_only
+  weight_by_size: true
+- aggregation: mean
+  metric: parsed_boxed_only
+  weight_by_size: true
 group: greekmmlu_gen_boxed
 task:
 - greekmmlu_gen_boxed_social_sciences

@@ -7,6 +7,7 @@ Built for **0-shot**, where the plain prompt gives a base model nothing to infer
 
 Same shape as `greekmmlu` and `greekmmlu_gen`: 45 subject tasks `greekmmlu_gen_boxed_<subject>`, four category
 groups, top-level group `greekmmlu_gen_boxed`. Derived by `_generate_configs.py` from the sibling `greekmmlu/`.
+The extraction is tested in `tests/test_greekmmlu_gen_boxed.py` of the harness.
 
 ### Protocol
 
@@ -35,9 +36,30 @@ under this protocol.
 
 - **Generation:** greedy, up to 64 new tokens, stopped at any common end-of-turn token
   (`<|im_end|>`, `<|endoftext|>`, `<|eot_id|>`, `<|ifm|endoftext|>`, `</s>`).
-- **Extraction (`boxed` filter):** the letter inside the first `\boxed{…}`. Greek and Latin letters accepted,
-  Latin mapped onto Greek by position. Anything without a box is unparsed and counts as wrong.
-- **Metrics:** `exact_match` and `parsed`; result keys `exact_match,boxed`, `parsed,boxed`.
+- **Extraction (`utils.extract_answer`, called by `process_results`):**
+  1. the letter inside the first `\boxed{…}`;
+  2. without such a box, a response that is nothing but one option letter: once whitespace, punctuation and the
+     Markdown marks `*`, `_` and `` ` `` are removed, exactly one letter is left. `Α`, `Α.`, `**Β**`, `(Γ)`, `d)` count.
+
+  Greek and Latin letters are accepted in either case, Latin mapped onto Greek by position. Everything else is
+  unparsed and counts as wrong: a letter inside a sentence is not guessed at (`Η σωστή απάντηση είναι το Α`,
+  `Απάντηση: Α`, `Α. <the option's text>`), and neither is a box that holds no option letter. The rule is the same
+  for every protocol (raw prompt, chat template with the think block closed or open).
+- **Metrics:** `exact_match` and `parsed` follow this rule. `exact_match_boxed_only` and `parsed_boxed_only` count
+  a box only (rule 1). Result keys: `exact_match,boxed`, `parsed,boxed`, `exact_match_boxed_only,boxed`,
+  `parsed_boxed_only,boxed`; the groups aggregate all four, weighted by size. The `boxed` filter now only hands the
+  raw response over; it keeps its name so that the keys do not change.
+
+### Versions
+
+- **2.0 (2026-12-29).** A bare option letter counts (rule 2). Until then a response without a box was unparsed, so a
+  model that answered `Α` instead of `\boxed{Α}` scored 0 on the item although its answer was unambiguous. The
+  prompt and the generation settings are unchanged. `exact_match` and `parsed` of a 2.0 run are therefore equal to
+  or higher than those of a 1.0 run on the same responses; the 1.0 numbers of a 2.0 run are its `*_boxed_only`
+  metrics. A results file made before 2026-12-29 (`versions: 1.0`) has only `exact_match` and `parsed`, under the
+  1.0 rule; its samples keep the raw responses, and `python -m greekeval.rescore_boxed <run folder>` (in the
+  toolkit) prints both rules for it without changing it.
+- **1.0.** The letter inside the first `\boxed{…}`, extracted by a regex filter.
 
 ### Why the instruction is worth the prompt change
 
