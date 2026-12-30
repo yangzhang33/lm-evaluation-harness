@@ -46,35 +46,36 @@
 runs:
   # ---- Knowledge: GreekMMLU, 0-shot, the answer written out. -------------------------------------------------------
   # 16,632 questions written in Greek, from school, university and professional exams, 45 subjects. No exemplars: the
-  # prompt asks for the letter inside \boxed{}. A chat-tuned model explains before it answers, hence the cap.
-  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, max_gen_toks: 1024}
+  # prompt asks for the letter inside \boxed{} and no other text. The cap is the task's own 64 tokens: an answer that
+  # follows the prompt takes about 6; one that does not is cut and counts as unparsed (read `parsed`).
+  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat}  # Greek
   # The same with the think block open: the model reasons first, and lm-eval scores what follows the reasoning. A
   # model without a think block skips this line. 8,192 tokens hold the reasoning and the answer. At the earlier
   # 3,072 a chat-tuned model, which can reason for thousands of tokens on one question, had a quarter of its answers
   # cut in mid-reasoning; at 8,192 what is still cut is mostly loops. It is slow, since a batch runs until its
   # longest answer ends (give it a larger `--batch_size` if memory allows). Scores compare only at the same cap.
-  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
+  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
   # The same on a raw prompt: the question as plain text, and the model continues it (64 tokens, the task's own cap).
   # No chat template, so no think block to open or close. This is the line for a base model: it runs raw prompts
   # only, and the two lines above are skipped for it (see below).
-  # - {task: greekmmlu_gen_boxed,    form: B, shots: 0,  batch: 8}
+  # - {task: greekmmlu_gen_boxed,    form: B, shots: 0,  batch: 8}  # Greek
 
   # ---- Reading: Belebele, the model writes the option letter. ------------------------------------------------------
   # Passages translated by professionals. 5 exemplars show the answer format. May saturate for large models.
-  # - {task: belebele_ell_Grek_gen,    form: B, shots: 5,  batch: 8, template: chat}
+  # - {task: belebele_ell_Grek_gen,    form: B, shots: 5,  batch: 8, template: chat}  # Greek
 
   # ---- Writing and using Greek. Think block closed. ----------------------------------------------------------------
   # FLORES: sentences translated by professionals. Into Greek scores the Greek the model writes, out of Greek what it
   # understood. Read chrF. Both run at 256 tokens, not the task's own 100: some tokenizers need more than 100 tokens
   # for a third of the sentences in Greek, and 256 holds every sentence for every tokenizer tried.
-  # - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}
-  # - {task: ilspgreekflores_el_en,    form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}
+  # - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}  # English -> Greek
+  # - {task: ilspgreekflores_el_en,    form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}  # Greek -> English
   # IFEval: instructions in Greek with constraints that rule checkers verify (length, format, words to use or to
   # avoid). It moves independently of the knowledge scores. 2,048 tokens, as for Greek-IFEval; the task's own is 1,280.
-  # - {task: ilspgreekifeval,          form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 2048}
+  # - {task: ilspgreekifeval,          form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 2048}  # Greek
   # MGSM: math word problems, the reasoning written out in Greek. 250 items: cheap, and worth a few points of noise.
   # The cap is set because lm-eval's default 256 tokens cut Greek chain-of-thought answers off.
-  # - {task: ilspgreekmgsm,            form: D, shots: 8,  batch: 8, template: chat, max_gen_toks: 2048}
+  # - {task: ilspgreekmgsm,            form: D, shots: 8,  batch: 8, template: chat, max_gen_toks: 2048}  # Greek
 
   # ---- For a base model: the other lines as raw completion. --------------------------------------------------------
   # A base model (not instruction- or chat-tuned) runs raw prompts only, also when its tokenizer ships a chat
@@ -86,22 +87,22 @@ runs:
   # The driver cannot tell a base model from a chat model, and add_model writes `turn_end` whenever the tokenizer has
   # a template: delete `turn_end` and `think` from a base model's entry. Both lines switched on above are chat
   # lines, so for a base model uncomment these and the raw GreekMMLU one above.
-  # - {task: belebele_ell_Grek_gen,  form: B, shots: 5,  batch: 8}
-  # - {task: ilspgreekflores_en_el,  form: C, shots: 0,  batch: 8, max_gen_toks: 256}
-  # - {task: ilspgreekflores_el_en,  form: C, shots: 0,  batch: 8, max_gen_toks: 256}
-  # - {task: ilspgreekifeval,        form: C, shots: 0,  batch: 8, max_gen_toks: 2048}
-  # - {task: ilspgreekmgsm,          form: D, shots: 8,  batch: 8, max_gen_toks: 2048}
+  # - {task: belebele_ell_Grek_gen,  form: B, shots: 5,  batch: 8}  # Greek
+  # - {task: ilspgreekflores_en_el,  form: C, shots: 0,  batch: 8, max_gen_toks: 256}  # English -> Greek
+  # - {task: ilspgreekflores_el_en,  form: C, shots: 0,  batch: 8, max_gen_toks: 256}  # Greek -> English
+  # - {task: ilspgreekifeval,        form: C, shots: 0,  batch: 8, max_gen_toks: 2048}  # Greek
+  # - {task: ilspgreekmgsm,          form: D, shots: 8,  batch: 8, max_gen_toks: 2048}  # Greek
 
   # ---- Log-likelihood versions: the model generates nothing, the harness ranks the options. ------------------------
   # What published Greek numbers use, and the only scoring every model can take. Uncomment to compare with them.
-  # - {task: greekmmlu,              form: A, shots: 0,  batch: 8}
-  # - {task: greekmmlu,              form: A, shots: 5,  batch: 4}
-  # - {task: belebele_ell_Grek,      form: A, shots: 5,  batch: 4}
+  # - {task: greekmmlu,              form: A, shots: 0,  batch: 8}  # Greek
+  # - {task: greekmmlu,              form: A, shots: 5,  batch: 4}  # Greek
+  # - {task: belebele_ell_Grek,      form: A, shots: 5,  batch: 4}  # Greek
 
   # ---- Worth adding when there is time. ----------------------------------------------------------------------------
   # Medical licensing exams, written in Greek: the set with the most room left at the top. Log-likelihood only.
-  # - {task: ilspgreekmedicalmcqa,   form: A, shots: 15, batch: 2}
+  # - {task: ilspgreekmedicalmcqa,   form: A, shots: 15, batch: 2}  # Greek
   # Native exams (INCLUDE) and grammatical minimal pairs (MultiBLiMP), from upstream lm-eval: the right kind of test,
   # but not yet run on enough models to know how well they separate them. Log-likelihood only.
-  # - {task: include_base_44_greek_few_shot_og, form: A, shots: 5,  batch: 4}
-  # - {task: multiblimp_ell,         form: A, shots: 0,  batch: 8}
+  # - {task: include_base_44_greek_few_shot_og, form: A, shots: 5,  batch: 4}  # Greek
+  # - {task: multiblimp_ell,         form: A, shots: 0,  batch: 8}  # Greek

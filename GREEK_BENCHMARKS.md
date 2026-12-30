@@ -110,7 +110,7 @@ New tokens a generative run may write, as the two plans set them; the cap that t
 | tasks | think off, or raw | think on |
 |---|---:|---:|
 | letter writing, 5-shot: `greekmmlu_gen`, `ilspgreekmmlu_gen` | 8 (the tasks' own; the letter must open the response, so a larger cap changes no score) | — |
-| `greekmmlu_gen_boxed` | 1,024 | 8,192 |
+| `greekmmlu_gen_boxed` | 64 (the task's own: the prompt asks for the boxed letter and nothing else, about 6 tokens) | 8,192 |
 | `mmlu_generative` | 256 | — |
 | `ilspgreekifeval`, `ifeval`, `greek_ifeval_standard`, `greek_ifeval_hard` | 2,048 | 8,192 |
 | `ilspgreekmgsm`, `gsm8k_cot_zeroshot`, `gsm8k_cot`, `ilspgreekmmlupro` | 2,048 | 8,192 (not `gsm8k_cot`, which only a base model runs) |
@@ -152,7 +152,7 @@ same name were made the same way.
 | `limit<N>` | only when the run was capped to the first N items per task or subject | `limit40` |
 | `<sanitized model path>` | created by lm-eval from the `pretrained` string (`/` → `__`); do not create or rename it. It follows where the model sits, so it differs from machine to machine, and the tools never read its name | `__path__to__models__mymodel_sft1` |
 
-For example `greekmmlu__fs5__raw`, `greekmmlu_gen_boxed__fs0__chat__think-off__cap1024`,
+For example `greekmmlu__fs5__raw`, `greekmmlu_gen_boxed__fs0__chat__think-off__cap64`,
 `ilspgreekmgsm__fs8__chat__think-on__cap8192`, `mmlu__fs5__raw__limit40`.
 
 Not in the name, because they do not change the protocol: batch size, which GPU or how many, where the model sits.
@@ -180,7 +180,11 @@ Rules:
    Results made with plain lm-eval, or filed under another layout, are put in place with
    `python -m greekeval.migrate_layout <folder> --dst runs/eval`, which names each run from its results file; `status`
    reports any folder whose name and results disagree.
-6. Write nothing else inside `runs/eval/<model>/`. Next to the model folders, `runs/eval/` holds `logs/` (the driver's
+6. Inside `runs/eval/<model>/`, next to the run folders, only the model's own records: `timing.tsv` (when each
+   run started and ended, where, how long), `logs/` (the driver's output, one file per run) and `NOT_RUN.md` (the
+   lines of the plan that were not run for this model, and the ones that were slow or did not fit, with the reason
+   and the measurement). Keeping them there
+   keeps everything about a model in one folder; the tools do not read them. Next to the model folders, `runs/eval/` holds `logs/` (the driver's
    output, when you redirect it there) and the generated tables (`summary*.csv/md`, `STATUS.md`, `profile_*.json`).
 7. **Nothing has to be recorded after a run.** The result folders are the record: `--list` and `status` read what
    is done from them, and the score tables are made from them when you want one (`export_scores`, `collect`). The

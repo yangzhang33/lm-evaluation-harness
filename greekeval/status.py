@@ -23,6 +23,7 @@ from .paths import CONFIG_DIR, proj
 from .plan import known_tasks, load_plan, name_from_results, parse_run_name, plan_path
 
 NOT_MODELS = {"logs"}          # folders allowed next to the model folders
+MODEL_RECORDS = {"logs", "timing.tsv", "NOT_RUN.md"}   # a model's own records, allowed inside its folder next to its runs
 
 
 def live_drivers() -> list[dict]:
@@ -93,7 +94,9 @@ def render(plan: list[dict], known: set[str], runs_root: str, limit: int | None 
             problems.append(f"{d}/ is not a model key of the registry")
     for m in MODELS:
         mdir = os.path.join(root, m)
-        have = sorted(os.listdir(mdir)) if os.path.isdir(mdir) else []
+        # a model folder may also hold the model's own records: timing.tsv and logs/ (not runs)
+        have = sorted(d for d in os.listdir(mdir) if d not in MODEL_RECORDS and os.path.isdir(os.path.join(mdir, d))) \
+            if os.path.isdir(mdir) else []
         if not have and not any(mm == m for mm, _ in inflight):
             continue
         states = {}

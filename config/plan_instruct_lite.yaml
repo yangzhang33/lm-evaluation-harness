@@ -1,9 +1,9 @@
 # The SHORT plan for an instruction- or chat-tuned model: 28 of the 58 lines of plan_instruct.yaml, with the same
 # settings, so a run made under one counts under the other. Run it with `--plan plan_instruct_lite.yaml`.
 #
-# The first 17 lines are the tasks of plan_base_lite.yaml: the log-likelihood ones are the very same lines, so the
+# The first 18 lines are the tasks of plan_base_lite.yaml: the log-likelihood ones are the very same lines, so the
 # two kinds of model compare directly there; FLORES runs with the chat template here and as raw completion there.
-# The other 11 lines are what only a chat model is given: the answer written out, instruction following, reasoning,
+# The other 10 lines are what only a chat model is given: the answer written out, instruction following, reasoning,
 # and three of them again with the think block open.
 #
 #   task          one lm-eval task or group name
@@ -21,39 +21,43 @@
 #                 the task has none). The cap that takes effect is in the folder name (`cap<N>`).
 
 runs:
-  # ---- The 17 tasks shared with plan_base_lite.yaml. ----------------------------------------------------------------
-  - {task: greekmmlu,                form: A, shots: 5,  batch: 4}
-  - {task: ilspgreekmmlu,            form: A, shots: 5,  batch: 4}
-  - {task: ilspgreekasep,            form: A, shots: 5,  batch: 4}
-  - {task: ilspgreekmedicalmcqa,     form: A, shots: 15, batch: 2}
-  - {task: ilspgreekarc_challenge,   form: A, shots: 25, batch: 2}
-  - {task: belebele_ell_Grek,        form: A, shots: 5,  batch: 4}
-  - {task: include_base_44_greek_few_shot_og,      form: A, shots: 5,  batch: 4}
-  - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}
-  - {task: ilspgreekflores_el_en,    form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}
-  - {task: mmlu,                     form: A, shots: 5,  batch: 4}
-  - {task: arc_challenge,            form: A, shots: 25, batch: 4}
-  - {task: greeklishmmlu_fixed,                     form: A, shots: 5,  batch: 4}
-  - {task: ilspgreekasep_greeklish_fixed,           form: A, shots: 5,  batch: 4}
-  - {task: ilspgreekmedicalmcqa_greeklish_fixed,    form: A, shots: 15, batch: 2}
-  - {task: ilspgreekarc_challenge_greeklish_fixed,  form: A, shots: 25, batch: 2}
-  - {task: belebele_ell_Grek_greeklish_fixed,       form: A, shots: 5,  batch: 4}
-  - {task: ilspgreekflores_en_el_greeklish_fixed,   form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}
+  # ---- The 18 lines shared with plan_base_lite.yaml. ----------------------------------------------------------------
+  - {task: greekmmlu,                form: A, shots: 0,  batch: 8}  # Greek
+  - {task: greekmmlu,                form: A, shots: 5,  batch: 4}  # Greek
+  - {task: ilspgreekmmlu,            form: A, shots: 5,  batch: 4}  # Greek
+  - {task: ilspgreekasep,            form: A, shots: 5,  batch: 4}  # Greek
+  - {task: ilspgreekmedicalmcqa,     form: A, shots: 15, batch: 2}  # Greek
+  - {task: ilspgreekarc_challenge,   form: A, shots: 25, batch: 2}  # Greek
+  - {task: belebele_ell_Grek,        form: A, shots: 5,  batch: 4}  # Greek
+  - {task: include_base_44_greek_few_shot_og,      form: A, shots: 5,  batch: 4}  # Greek
+  - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}  # English -> Greek
+  - {task: ilspgreekflores_el_en,    form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}  # Greek -> English
+  - {task: mmlu,                     form: A, shots: 5,  batch: 4}  # English
+  - {task: arc_challenge,            form: A, shots: 25, batch: 4}  # English
+  - {task: greeklishmmlu_fixed,                     form: A, shots: 5,  batch: 4}  # Greeklish
+  - {task: ilspgreekasep_greeklish_fixed,           form: A, shots: 5,  batch: 4}  # Greeklish
+  - {task: ilspgreekmedicalmcqa_greeklish_fixed,    form: A, shots: 15, batch: 2}  # Greeklish
+  - {task: ilspgreekarc_challenge_greeklish_fixed,  form: A, shots: 25, batch: 2}  # Greeklish
+  - {task: belebele_ell_Grek_greeklish_fixed,       form: A, shots: 5,  batch: 4}  # Greeklish
+  - {task: ilspgreekflores_en_el_greeklish_fixed,   form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}  # English -> Greeklish
 
   # ---- For a chat model only. Chat template, think block closed. ----------------------------------------------------
-  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, max_gen_toks: 1024}
-  - {task: ilspgreekifeval,          form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 2048}
-  - {task: greek_ifeval_standard,    form: C, shots: 0,  batch: 8, template: chat}
-  - {task: greek_ifeval_hard,        form: C, shots: 0,  batch: 8, template: chat}
-  - {task: ilspgreekmgsm,            form: D, shots: 8,  batch: 8, template: chat, max_gen_toks: 2048}
-  # MMLU-Pro: 12,032 items at up to 2,048 new tokens each; by far the longest line of this plan.
-  - {task: ilspgreekmmlupro,         form: D, shots: 0,  batch: 8, template: chat}
-  - {task: ifeval,                   form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 2048}
-  - {task: gsm8k_cot_zeroshot,       form: D, shots: 0,  batch: 8, template: chat, max_gen_toks: 2048}
+  # The cap is the task's own 64 tokens: the prompt asks for the boxed letter and no other text, and an answer that
+  # follows it takes about 6 tokens. An answer that does not is cut at 64 and counts as unparsed (read `parsed`).
+  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat}  # Greek
+  - {task: ilspgreekifeval,          form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 2048}  # Greek
+  - {task: greek_ifeval_standard,    form: C, shots: 0,  batch: 8, template: chat}  # Greek
+  - {task: greek_ifeval_hard,        form: C, shots: 0,  batch: 8, template: chat}  # Greek
+  - {task: ilspgreekmgsm,            form: D, shots: 8,  batch: 8, template: chat, max_gen_toks: 2048}  # Greek
+  # MMLU-Pro is off in the short plan: 12,032 items at up to 2,048 new tokens each, about 8.5 hours on one H100
+  # for a 4B model, longer than every other line of this plan together. It is in plan_instruct.yaml.
+  # - {task: ilspgreekmmlupro,       form: D, shots: 0,  batch: 8, template: chat}  # Greek
+  - {task: ifeval,                   form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 2048}  # English
+  - {task: gsm8k_cot_zeroshot,       form: D, shots: 0,  batch: 8, template: chat, max_gen_toks: 2048}  # English
 
   # ---- Think block OPEN. 8,192 tokens hold the reasoning and the answer; a model without a think block skips these.
   # Report the truncation rate with every score of this block (python -m greekeval.truncation). MGSM runs 0-shot
   # here, as in plan_instruct.yaml: worked examples can hurt a reasoning model.
-  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
-  - {task: ilspgreekmgsm,            form: D, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
-  - {task: gsm8k_cot_zeroshot,       form: D, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}
+  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
+  - {task: ilspgreekmgsm,            form: D, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
+  - {task: gsm8k_cot_zeroshot,       form: D, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # English

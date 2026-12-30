@@ -1,8 +1,8 @@
-# The SHORT plan for a base model: 17 of the 39 lines of plan_base.yaml, with the same settings, so a run made under
+# The SHORT plan for a base model: 18 of the 39 lines of plan_base.yaml, with the same settings, so a run made under
 # one counts under the other. Run it with `--plan plan_base_lite.yaml`. Its instruct counterpart is
-# plan_instruct_lite.yaml, whose first 17 lines are these tasks.
+# plan_instruct_lite.yaml, whose first 18 lines are these tasks.
 #
-# What is kept: one benchmark per kind of evidence. Knowledge (GreekMMLU native, MMLU translated), native exams
+# What is kept: one benchmark per kind of evidence. Knowledge (GreekMMLU native, at 0 and 5 shots; MMLU translated), native exams
 # (ASEP, medical, INCLUDE), science questions (ARC-Challenge), reading (Belebele), translation both ways (FLORES),
 # two English guards (MMLU, ARC-Challenge), and Greeklish for five of them (FLORES into Greek only).
 # Raw prompts only: log-likelihood, and raw completion for FLORES.
@@ -23,24 +23,25 @@
 
 runs:
   # ---- Greek. -------------------------------------------------------------------------------------------------------
-  - {task: greekmmlu,                form: A, shots: 5,  batch: 4}
-  - {task: ilspgreekmmlu,            form: A, shots: 5,  batch: 4}
-  - {task: ilspgreekasep,            form: A, shots: 5,  batch: 4}
-  - {task: ilspgreekmedicalmcqa,     form: A, shots: 15, batch: 2}
-  - {task: ilspgreekarc_challenge,   form: A, shots: 25, batch: 2}
-  - {task: belebele_ell_Grek,        form: A, shots: 5,  batch: 4}
-  - {task: include_base_44_greek_few_shot_og,      form: A, shots: 5,  batch: 4}
-  - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, max_gen_toks: 256}
-  - {task: ilspgreekflores_el_en,    form: C, shots: 0,  batch: 8, max_gen_toks: 256}
+  - {task: greekmmlu,                form: A, shots: 0,  batch: 8}  # Greek
+  - {task: greekmmlu,                form: A, shots: 5,  batch: 4}  # Greek
+  - {task: ilspgreekmmlu,            form: A, shots: 5,  batch: 4}  # Greek
+  - {task: ilspgreekasep,            form: A, shots: 5,  batch: 4}  # Greek
+  - {task: ilspgreekmedicalmcqa,     form: A, shots: 15, batch: 2}  # Greek
+  - {task: ilspgreekarc_challenge,   form: A, shots: 25, batch: 2}  # Greek
+  - {task: belebele_ell_Grek,        form: A, shots: 5,  batch: 4}  # Greek
+  - {task: include_base_44_greek_few_shot_og,      form: A, shots: 5,  batch: 4}  # Greek
+  - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, max_gen_toks: 256}  # English -> Greek
+  - {task: ilspgreekflores_el_en,    form: C, shots: 0,  batch: 8, max_gen_toks: 256}  # Greek -> English
 
   # ---- English guards. ----------------------------------------------------------------------------------------------
-  - {task: mmlu,                     form: A, shots: 5,  batch: 4}
-  - {task: arc_challenge,            form: A, shots: 25, batch: 4}
+  - {task: mmlu,                     form: A, shots: 5,  batch: 4}  # English
+  - {task: arc_challenge,            form: A, shots: 25, batch: 4}  # English
 
   # ---- Greeklish, fixed spelling. -----------------------------------------------------------------------------------
-  - {task: greeklishmmlu_fixed,                     form: A, shots: 5,  batch: 4}
-  - {task: ilspgreekasep_greeklish_fixed,           form: A, shots: 5,  batch: 4}
-  - {task: ilspgreekmedicalmcqa_greeklish_fixed,    form: A, shots: 15, batch: 2}
-  - {task: ilspgreekarc_challenge_greeklish_fixed,  form: A, shots: 25, batch: 2}
-  - {task: belebele_ell_Grek_greeklish_fixed,       form: A, shots: 5,  batch: 4}
-  - {task: ilspgreekflores_en_el_greeklish_fixed,   form: C, shots: 0,  batch: 8, max_gen_toks: 256}
+  - {task: greeklishmmlu_fixed,                     form: A, shots: 5,  batch: 4}  # Greeklish
+  - {task: ilspgreekasep_greeklish_fixed,           form: A, shots: 5,  batch: 4}  # Greeklish
+  - {task: ilspgreekmedicalmcqa_greeklish_fixed,    form: A, shots: 15, batch: 2}  # Greeklish
+  - {task: ilspgreekarc_challenge_greeklish_fixed,  form: A, shots: 25, batch: 2}  # Greeklish
+  - {task: belebele_ell_Grek_greeklish_fixed,       form: A, shots: 5,  batch: 4}  # Greeklish
+  - {task: ilspgreekflores_en_el_greeklish_fixed,   form: C, shots: 0,  batch: 8, max_gen_toks: 256}  # English -> Greeklish
