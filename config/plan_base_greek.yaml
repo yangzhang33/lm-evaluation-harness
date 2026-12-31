@@ -1,0 +1,40 @@
+# The complete plan for a BASE model, Greek tasks only: the lines of plan_base.yaml whose task is written in Greek.
+# Left out: the English guards, the Greeklish versions, and the translation tasks (FLORES, English <-> Greek).
+# Every line here is a line of plan_base.yaml with the same settings, so a run made under one counts under the other.
+# Run it with `--plan plan_base_greek.yaml`. Its instruct counterpart is plan_instruct_greek.yaml.
+#
+#   task          one lm-eval task or group name
+#   form          A  multiple choice, log-likelihood: raw prompt, the model generates nothing
+#                 B  multiple choice, the model writes the option letter
+#                 C  open-ended generation, scored by rule checkers or against references
+#                 D  reasoning (chain of thought), scored on the final answer
+#                 The driver checks it against the task and uses it for the batch size of A and B lines only.
+#   shots         few-shot exemplars (lm-eval --num_fewshot)
+#   batch         batch size for a 4B model on a 48 GB card; for A and B the model's `mcq_batch` policy applies on top
+#   template      chat = the model's own chat template, and the generation stops at its turn-end token; a line
+#                 without it is a raw prompt
+#   think         on = the think block is left open so the model reasons first (only with template: chat)
+#   max_gen_toks  generation cap in new tokens; without it the task's own cap applies (lm-eval's default, 256, when
+#                 the task has none). The cap that takes effect is in the folder name (`cap<N>`).
+
+runs:
+  # ---- Greek, multiple choice by log-likelihood. --------------------------------------------------------------------
+  - {task: greekmmlu,                form: A, shots: 0,  batch: 8}  # Greek
+  - {task: greekmmlu,                form: A, shots: 5,  batch: 4}  # Greek
+  - {task: ilspgreekmmlu,            form: A, shots: 5,  batch: 4}  # Greek
+  - {task: ilspgreekasep,            form: A, shots: 5,  batch: 4}  # Greek
+  - {task: ilspgreekmedicalmcqa,     form: A, shots: 15, batch: 2}  # Greek
+  - {task: ilspgreekarc_easy,        form: A, shots: 25, batch: 2}  # Greek
+  - {task: ilspgreekarc_challenge,   form: A, shots: 25, batch: 2}  # Greek
+  - {task: ilspgreekhellaswag,       form: A, shots: 10, batch: 4}  # Greek
+  - {task: ilspgreekwinogrande,      form: A, shots: 5,  batch: 8}  # Greek
+  - {task: belebele_ell_Grek,        form: A, shots: 5,  batch: 4}  # Greek
+  - {task: ilspgreektruthfulqa_mc2,  form: A, shots: 0,  batch: 8}  # Greek
+  - {task: include_base_44_greek_few_shot_og,      form: A, shots: 5,  batch: 4}  # Greek
+  - {task: xnli_el,                                form: A, shots: 0,  batch: 8}  # Greek
+  - {task: global_piqa_nonparallel_cloze_ell_grek, form: A, shots: 0,  batch: 8}  # Greek
+  - {task: multiblimp_ell,                         form: A, shots: 0,  batch: 8}  # Greek
+
+  # ---- Greek, generative, raw completion. The tasks' own stop rules apply. ------------------------------------------
+  - {task: xquad_el,                 form: C, shots: 0,  batch: 8, max_gen_toks: 512}  # Greek
+  - {task: ilspgreekmgsm,            form: D, shots: 8,  batch: 8, max_gen_toks: 2048}  # Greek
