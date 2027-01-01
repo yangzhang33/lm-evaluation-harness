@@ -54,7 +54,9 @@ runs:
   # 3,072 a chat-tuned model, which can reason for thousands of tokens on one question, had a quarter of its answers
   # cut in mid-reasoning; at 8,192 what is still cut is mostly loops. It is slow, since a batch runs until its
   # longest answer ends (give it a larger `--batch_size` if memory allows). Scores compare only at the same cap.
-  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
+  # Commented out: not run for any model (2026-12-30). For a 4B thinking model it measured 14 to 18 s per item,
+  # about 65 to 80 H100-hours for the 16,632 items. Uncomment to run it.
+  # - {task: greekmmlu_gen_boxed,    form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
   # The same on a raw prompt: the question as plain text, and the model continues it (64 tokens, the task's own cap).
   # No chat template, so no think block to open or close. This is the line for a base model: it runs raw prompts
   # only, and the two lines above are skipped for it (see below).

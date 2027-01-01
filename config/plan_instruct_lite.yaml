@@ -58,6 +58,8 @@ runs:
   # ---- Think block OPEN. 8,192 tokens hold the reasoning and the answer; a model without a think block skips these.
   # Report the truncation rate with every score of this block (python -m greekeval.truncation). MGSM runs 0-shot
   # here, as in plan_instruct.yaml: worked examples can hurt a reasoning model.
-  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
+  # Commented out: not run for any model (2026-12-30). For a 4B thinking model it measured 14 to 18 s per item,
+  # about 65 to 80 H100-hours for the 16,632 items. Uncomment to run it.
+  # - {task: greekmmlu_gen_boxed,    form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
   - {task: ilspgreekmgsm,            form: D, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
   - {task: gsm8k_cot_zeroshot,       form: D, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # English

@@ -65,7 +65,9 @@ runs:
   # Report the truncation rate with every score of this block, per model and per task: an answer whose reasoning ran
   # into the cap is scored as wrong, and how often that happens differs from model to model.
   #     python -m greekeval.truncation --runs <runs folder>
-  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
+  # Commented out: not run for any model (2026-12-30). For a 4B thinking model it measured 14 to 18 s per item,
+  # about 65 to 80 H100-hours for the 16,632 items. Uncomment to run it.
+  # - {task: greekmmlu_gen_boxed,    form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
   - {task: ilspgreekifeval,          form: C, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
   - {task: greek_ifeval_standard,    form: C, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
   - {task: greek_ifeval_hard,        form: C, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek

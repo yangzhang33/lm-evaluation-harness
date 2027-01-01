@@ -62,8 +62,10 @@ runs:
   - {task: ilspgreektruthfulqa_gen,  form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 512}  # Greek
   - {task: xquad_el,                 form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 512}  # Greek
   - {task: ilspgreekmgsm,            form: D, shots: 8,  batch: 8, template: chat, max_gen_toks: 2048}  # Greek
-  # MMLU-Pro: 12,032 items at up to 2,048 new tokens each; it dominates a campaign. Comment it out for a quick one.
-  - {task: ilspgreekmmlupro,         form: D, shots: 0,  batch: 8, template: chat}  # Greek
+  # MMLU-Pro is commented out (here and in the think-on block below): not run for any model. 12,032 items at up to
+  # 2,048 new tokens each, about 8.5 hours on one H100 for a 4B model with the think block closed, far more with it
+  # open; over the 2-hour dev queue in one job (run_suite --shard cuts it). Uncomment both lines to run it.
+  # - {task: ilspgreekmmlupro,       form: D, shots: 0,  batch: 8, template: chat}  # Greek
 
   # ---- English guards. ----------------------------------------------------------------------------------------------
   - {task: mmlu,                     form: A, shots: 5,  batch: 4}  # English
@@ -81,7 +83,9 @@ runs:
   # Report the truncation rate with every score of this block, per model and per task: an answer whose reasoning ran
   # into the cap is scored as wrong, and how often that happens differs from model to model.
   #     python -m greekeval.truncation --runs <runs folder>
-  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
+  # Commented out: not run for any model (2026-12-30). For a 4B thinking model it measured 14 to 18 s per item,
+  # about 65 to 80 H100-hours for the 16,632 items. Uncomment to run it.
+  # - {task: greekmmlu_gen_boxed,    form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
   - {task: ilspgreekifeval,          form: C, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
   - {task: greek_ifeval_standard,    form: C, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
   - {task: greek_ifeval_hard,        form: C, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
@@ -89,7 +93,7 @@ runs:
   # show a solution can hurt a reasoning model (noted in the DeepSeek-R1 paper). The two MGSM lines therefore differ
   # in shots as well as in thinking.
   - {task: ilspgreekmgsm,            form: D, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
-  - {task: ilspgreekmmlupro,         form: D, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
+  # - {task: ilspgreekmmlupro,       form: D, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
   - {task: ifeval,                   form: C, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # English
   - {task: gsm8k_cot_zeroshot,       form: D, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # English
 
