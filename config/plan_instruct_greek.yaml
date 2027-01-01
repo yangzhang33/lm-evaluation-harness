@@ -1,7 +1,8 @@
-# The complete plan for an INSTRUCTION- or CHAT-TUNED model, Greek tasks only: the lines of plan_instruct.yaml whose
-# task is written in Greek. Left out: the English guards, the Greeklish versions, and the translation tasks (FLORES,
-# English <-> Greek). Every line here is a line of plan_instruct.yaml with the same settings, so a run made under one
-# counts under the other. Run it with `--plan plan_instruct_greek.yaml`. Its base counterpart is plan_base_greek.yaml.
+# The complete plan for an INSTRUCTION- or CHAT-TUNED model, Greek only: the lines of plan_instruct.yaml that are about
+# Greek, written in Greek script or in Greeklish, and the FLORES translation to and from Greek and Greeklish. Left out:
+# the English guards (lines marked `# English`). Every line here is a line of plan_instruct.yaml with the same
+# settings, so a run made under one counts under the other. Run it with `--plan plan_instruct_greek.yaml`. Its base
+# counterpart is plan_base_greek.yaml.
 #
 #   task          one lm-eval task or group name
 #   form          A  multiple choice, log-likelihood: raw prompt, the model generates nothing
@@ -48,12 +49,14 @@ runs:
   - {task: greek_ifeval_standard,    form: C, shots: 0,  batch: 8, template: chat}  # Greek
   - {task: greek_ifeval_hard,        form: C, shots: 0,  batch: 8, template: chat}  # Greek
   - {task: ilspgreekcivicsqa,        form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 100}  # Greek
+  - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}  # English -> Greek
+  - {task: ilspgreekflores_el_en,    form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}  # Greek -> English
   - {task: ilspgreektruthfulqa_gen,  form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 512}  # Greek
   - {task: xquad_el,                 form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 512}  # Greek
   - {task: ilspgreekmgsm,            form: D, shots: 8,  batch: 8, template: chat, max_gen_toks: 2048}  # Greek
   # MMLU-Pro is commented out (here and in the think-on block below): 12,032 items at up to 2,048 new tokens each,
   # about 8.5 hours on one H100 for a 4B model with the think block closed, far more with it open. It does not fit
-  # the 2-hour dev queue. Uncomment both lines to run it.
+  # the 2-hour dev queue in one job (run_suite --shard cuts it). Uncomment both lines to run it.
   # - {task: ilspgreekmmlupro,       form: D, shots: 0,  batch: 8, template: chat}  # Greek
 
   # ---- Think block OPEN: the model reasons before it answers; lm-eval strips the reasoning before scoring. ----------
@@ -71,3 +74,20 @@ runs:
   # in shots as well as in thinking.
   - {task: ilspgreekmgsm,            form: D, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
   # - {task: ilspgreekmmlupro,       form: D, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
+
+  # ---- Greeklish, fixed spelling: the same tasks in Latin script, same shots and prompt format. ---------------------
+  - {task: greeklishmmlu_fixed,                     form: A, shots: 5,  batch: 4}  # Greeklish
+  - {task: ilspgreekmmlu_greeklish_fixed,           form: A, shots: 5,  batch: 4}  # Greeklish
+  - {task: ilspgreekasep_greeklish_fixed,           form: A, shots: 5,  batch: 4}  # Greeklish
+  - {task: ilspgreekmedicalmcqa_greeklish_fixed,    form: A, shots: 15, batch: 2}  # Greeklish
+  - {task: ilspgreekarc_easy_greeklish_fixed,       form: A, shots: 25, batch: 2}  # Greeklish
+  - {task: ilspgreekarc_challenge_greeklish_fixed,  form: A, shots: 25, batch: 2}  # Greeklish
+  - {task: ilspgreekhellaswag_greeklish_fixed,      form: A, shots: 10, batch: 4}  # Greeklish
+  - {task: ilspgreekwinogrande_greeklish_fixed,     form: A, shots: 5,  batch: 8}  # Greeklish
+  - {task: belebele_ell_Grek_greeklish_fixed,       form: A, shots: 5,  batch: 4}  # Greeklish
+  - {task: ilspgreektruthfulqa_mc2_greeklish_fixed, form: A, shots: 0,  batch: 8}  # Greeklish
+  - {task: xnli_el_greeklish_fixed,                 form: A, shots: 0,  batch: 8}  # Greeklish
+  - {task: multiblimp_ell_greeklish_fixed,          form: A, shots: 0,  batch: 8}  # Greeklish
+  - {task: xquad_el_greeklish_fixed,                form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 512}  # Greeklish
+  - {task: ilspgreekflores_en_el_greeklish_fixed,   form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}  # English -> Greeklish
+  - {task: ilspgreekflores_el_en_greeklish_fixed,   form: C, shots: 0,  batch: 8, template: chat, max_gen_toks: 256}  # Greeklish -> English

@@ -7,6 +7,7 @@
     python -m greekeval.run_suite --gpu 0 --models <key> --plan plan_instruct.yaml --tasks greekmmlu ilspgreekmgsm   # only these tasks
     python -m greekeval.run_suite --gpu 0 --models org/name [key=/path/to/model]   # a model not in the registry yet
     python -m greekeval.run_suite --gpu 0 --models <key> --limit 1 --runs runs/smoke   # smoke test, 1 item per task or subject
+    python -m greekeval.run_suite --dp 4 --models <key> --plan <plan> --tasks <run name> --shard 2/3   # one third of a line
 
 What runs is decided by a plan file in config/ next to this package: one line per task and protocol; comment out
 what you do not want. A campaign uses plan_base.yaml for a base model and
@@ -15,6 +16,10 @@ Models come from the registry (models.py).
 Each run lands in <runs>/eval/<model>/<run name>/, the name built from the settings (task, shots, raw or chat, think
 on or off, generation cap, item limit; see plan.py). A run whose folder already holds a results json is skipped, so
 a campaign is resumed by running the same command again.
+--shard K/N runs only the items whose index i has i % N == K-1 (lm-eval's --samples, which stores each item under its index), into
+<runs>/shards/<model>/<run name>__shard<K>of<N>/, so that a line too long for one job can be cut into N jobs; a 0-shot
+line only (exemplars are drawn per item, and a cut run could draw others). `python -m greekeval.merge_shards` then
+joins the N shards into the line's own folder under eval/.
 Relative paths (model paths in the registry, --runs) are taken from the project root, not from the current
 directory: see paths.py.
 """
@@ -24,6 +29,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -33,6 +39,28 @@ from .models import MODELS, REGISTRY
 from .paths import CONFIG_DIR, HARNESS, proj
 from .plan import load_plan, name_from_results, plan_path, run_name
 from .status import live_drivers
+
+SHARD_RE = re.compile(r"__shard(\d+)of(\d+)$")
+
+
+def task_size(task: str) -> int:
+    """Number of items of a single lm-eval task (not a group), from the task's own dataset."""
+    if HARNESS not in sys.path:
+        sys.path.insert(0, HARNESS)
+    import logging
+    logging.disable(logging.WARNING)
+    from lm_eval.tasks import TaskManager, get_task_dict
+    t = get_task_dict([task], TaskManager()).get(task)
+    logging.disable(logging.NOTSET)
+    if t is None or not hasattr(t, "eval_docs"):
+        raise SystemExit(f"--shard needs a single task, and {task} is a group of tasks")
+    return len(t.eval_docs)
+
+
+def shard_ids(size: int, k: int, n: int) -> list[int]:
+    """The item indices of shard k of n (1-based): every n-th item, so that each shard gets short and long ones."""
+    return [i for i in range(size) if i % n == k - 1]
+
 
 # closing tag of the think block, per template style (the registry's `think` field)
 THINK_END = {"enable_thinking": "</think>", "suffix": "</ifm|think>"}
@@ -60,7 +88,16 @@ def resolve_batch(model: str, run: dict) -> str:
     return "auto:4" if policy == "auto" else str(max(1, int(run["batch"]) // 2))
 
 
-def build_cmd(model: str, run: dict, out_dir: str, gpu: int, limit: int | None, dp: int = 1) -> list[str]:
+def main_port() -> str:
+    """The rendezvous port of a data-parallel run. Two such runs on one node (two jobs of a scheduler, or two drivers)
+    must not share it, or the second fails with EADDRINUSE: under SLURM it is derived from the job id, otherwise from
+    the process id."""
+    seed = int(os.environ.get("SLURM_JOB_ID") or os.getpid())
+    return str(29500 + seed % 20000)
+
+
+def build_cmd(model: str, run: dict, out_dir: str, gpu: int, limit: int | None, dp: int = 1,
+              samples: dict | None = None) -> list[str]:
     m = MODELS[model]
     chat, think = run["template"] == "chat", run["think"] == "on"
     margs = {"pretrained": local_path(m["path"], m.get("revision")), "dtype": "bfloat16"}
@@ -95,7 +132,7 @@ def build_cmd(model: str, run: dict, out_dir: str, gpu: int, limit: int | None, 
     # a single results file and the gathered samples), so the output folder is the same as a one-GPU run
     launcher = [sys.executable, "-m", "lm_eval"] if dp == 1 else \
         [os.path.join(os.path.dirname(sys.executable), "accelerate"), "launch", "--multi_gpu", "--num_processes", str(dp),
-         "--num_machines", "1", "--mixed_precision", "no", "--dynamo_backend", "no", "--main_process_port", "29533",
+         "--num_machines", "1", "--mixed_precision", "no", "--dynamo_backend", "no", "--main_process_port", main_port(),
          "-m", "lm_eval"]
     cmd = launcher + ["--model", "hf", "--model_args", json.dumps(margs), "--tasks", run["task"],
            "--num_fewshot", str(run["shots"]), "--batch_size", resolve_batch(model, run)] + \
@@ -120,6 +157,8 @@ def build_cmd(model: str, run: dict, out_dir: str, gpu: int, limit: int | None, 
         cmd += ["--gen_kwargs", json.dumps({"max_gen_toks": run["max_gen_toks"]})]
     if limit:
         cmd += ["--limit", str(limit)]
+    if samples:
+        cmd += ["--samples", json.dumps(samples)]
     return cmd
 
 
@@ -143,7 +182,7 @@ def setting_diffs(out_dir: str, cmd: list[str], think_style: str | None = None) 
         made_as = name_from_results(r, arg("--tasks"))
     except AssertionError as e:
         return [f"its results cannot be read as one run of {arg('--tasks')} ({e})"]
-    if made_as != os.path.basename(os.path.normpath(out_dir)):
+    if made_as != SHARD_RE.sub("", os.path.basename(os.path.normpath(out_dir))):    # a shard is made as its line
         out.append(f"its results were made as {made_as}")
     if arg("--fewshot_as_multiturn") is not None and r.get("fewshot_as_multiturn") is not None \
             and bool(r["fewshot_as_multiturn"]) != (arg("--fewshot_as_multiturn") == "true"):
@@ -205,6 +244,8 @@ def main() -> None:
     ap.add_argument("--runs", default="runs", help="folder that holds eval/ (default: runs)")
     ap.add_argument("--limit", type=int, help="first N items per task (per subject for a task made of subjects), for smoke tests; needs a "
                                               "--runs other than runs. Pass the same --limit and --runs to --list")
+    ap.add_argument("--shard", metavar="K/N", help="only shard K of N of each selected 0-shot line (items i with "
+                                                   "i %% N == K-1), into <runs>/shards/; join them with merge_shards")
     ap.add_argument("--batch_size", metavar="N|auto",
                     help="one batch size for every line, over the plan's sizes and the model's mcq_batch policy "
                          "(the plan's sizes fit a 4B model on a 48 GB card)")
@@ -227,6 +268,17 @@ def main() -> None:
                              + ("" if args.plan else ". The default plan is a short selection; the complete ones are "
                                                      "--plan plan_base.yaml and --plan plan_instruct.yaml"))
         plan = [r for r in plan if any(picked(r, t) for t in args.tasks)]
+    shard = None
+    if args.shard:
+        m_ = re.fullmatch(r"(\d+)/(\d+)", args.shard)
+        if not m_ or not (1 <= int(m_.group(1)) <= int(m_.group(2))) or int(m_.group(2)) < 2:
+            raise SystemExit(f"--shard {args.shard}: give K/N with 1 <= K <= N and N >= 2")
+        if args.limit:
+            raise SystemExit("--shard and --limit do not go together")
+        shard = (int(m_.group(1)), int(m_.group(2)))
+        few = [r["name"] for r in plan if r["shots"]]
+        if few:
+            raise SystemExit(f"--shard is for 0-shot lines only (exemplars are drawn per item): {' '.join(few)}")
     runs_root = proj(args.runs)
     if args.limit and os.path.abspath(runs_root) == os.path.abspath(proj("runs")):
         # a capped run names itself (__limit<N>), but probes do not belong among the campaign's results
@@ -255,10 +307,16 @@ def main() -> None:
         for r in plan:
             name = run_name(r["task"], r["shots"], r["template"], r["think"], r["cap"], args.limit)
             out_dir = os.path.join(runs_root, "eval", m, name)
+            samples = None
+            if shard:
+                name = f"{name}__shard{shard[0]}of{shard[1]}"
+                out_dir = os.path.join(runs_root, "shards", m, name)
+                samples = None if args.list else {r["task"]: shard_ids(task_size(r["task"]), *shard)}
             no_think = r["think"] == "on" and not MODELS[m].get("think")
             no_chat = r["template"] == "chat" and not MODELS[m].get("turn_end")     # the model has no chat template
             stale = done(out_dir) and not (no_think or no_chat) and \
-                setting_diffs(out_dir, build_cmd(m, r, out_dir, args.gpu, args.limit, dp=args.dp), MODELS[m].get("think"))
+                setting_diffs(out_dir, build_cmd(m, r, out_dir, args.gpu, args.limit, dp=args.dp, samples=samples),
+                              MODELS[m].get("think"))
             if args.list:
                 state = "skip" if no_think or no_chat else ("STALE" if stale else "DONE" if done(out_dir) else
                                                             "run" if os.path.abspath(out_dir) in listed else "todo")
@@ -282,14 +340,22 @@ def main() -> None:
             if pid:
                 print(f"[skip] {m}/{name}: another job is making it (pid {pid})", flush=True)
                 continue
-            cmd = build_cmd(m, r, out_dir, args.gpu, args.limit, dp=args.dp)
-            print(f"\n[run ] {time.strftime('%m-%d %H:%M:%S')} {m}/{name}\n       {' '.join(cmd)}", flush=True)
+            cmd = build_cmd(m, r, out_dir, args.gpu, args.limit, dp=args.dp, samples=samples)
+            if samples:      # the item list is long; the shard is named by K/N and the rule above
+                shown = cmd[:cmd.index("--samples") + 1] + [f"<{len(samples[r['task']])} items: i % {shard[1]} == {shard[0] - 1}>"]
+            else:
+                shown = cmd
+            print(f"\n[run ] {time.strftime('%m-%d %H:%M:%S')} {m}/{name}\n       {' '.join(shown)}", flush=True)
             t0 = time.time()
             res = subprocess.run(cmd, cwd=HARNESS)
             status = "ok" if res.returncode == 0 else f"FAILED rc={res.returncode}"
             print(f"[{status}] {m}/{name} in {(time.time()-t0)/60:.1f} min", flush=True)
             if res.returncode:
                 failed.append(f"{m}/{name}")
+            if res.returncode == 0 and shard:    # the items of this shard, for merge_shards to check against
+                with open(os.path.join(out_dir, "shard.json"), "w", encoding="utf-8") as fh:
+                    json.dump({"task": r["task"], "k": shard[0], "n": shard[1], "rule": f"i % {shard[1]} == {shard[0] - 1}",
+                               "doc_ids": samples[r["task"]]}, fh)
             if res.returncode == 0:      # the name was built before the run; the results must give the same one
                 wrong = setting_diffs(out_dir, cmd, MODELS[m].get("think"))
                 if wrong:

@@ -1,7 +1,8 @@
-# The complete plan for a BASE model, Greek tasks only: the lines of plan_base.yaml whose task is written in Greek.
-# Left out: the English guards, the Greeklish versions, and the translation tasks (FLORES, English <-> Greek).
-# Every line here is a line of plan_base.yaml with the same settings, so a run made under one counts under the other.
-# Run it with `--plan plan_base_greek.yaml`. Its instruct counterpart is plan_instruct_greek.yaml.
+# The complete plan for a BASE model, Greek only: the lines of plan_base.yaml that are about Greek, written in Greek
+# script or in Greeklish, and the FLORES translation to and from Greek and Greeklish. Left out: the English guards
+# (lines marked `# English`). Every line here is a line of plan_base.yaml with the same settings, so a run made under
+# one counts under the other. Run it with `--plan plan_base_greek.yaml`. Its instruct counterpart is
+# plan_instruct_greek.yaml.
 #
 #   task          one lm-eval task or group name
 #   form          A  multiple choice, log-likelihood: raw prompt, the model generates nothing
@@ -37,4 +38,23 @@ runs:
 
   # ---- Greek, generative, raw completion. The tasks' own stop rules apply. ------------------------------------------
   - {task: xquad_el,                 form: C, shots: 0,  batch: 8, max_gen_toks: 512}  # Greek
+  - {task: ilspgreekflores_en_el,    form: C, shots: 0,  batch: 8, max_gen_toks: 256}  # English -> Greek
+  - {task: ilspgreekflores_el_en,    form: C, shots: 0,  batch: 8, max_gen_toks: 256}  # Greek -> English
   - {task: ilspgreekmgsm,            form: D, shots: 8,  batch: 8, max_gen_toks: 2048}  # Greek
+
+  # ---- Greeklish, fixed spelling: the same tasks in Latin script, same shots and prompt format. ---------------------
+  - {task: greeklishmmlu_fixed,                     form: A, shots: 5,  batch: 4}  # Greeklish
+  - {task: ilspgreekmmlu_greeklish_fixed,           form: A, shots: 5,  batch: 4}  # Greeklish
+  - {task: ilspgreekasep_greeklish_fixed,           form: A, shots: 5,  batch: 4}  # Greeklish
+  - {task: ilspgreekmedicalmcqa_greeklish_fixed,    form: A, shots: 15, batch: 2}  # Greeklish
+  - {task: ilspgreekarc_easy_greeklish_fixed,       form: A, shots: 25, batch: 2}  # Greeklish
+  - {task: ilspgreekarc_challenge_greeklish_fixed,  form: A, shots: 25, batch: 2}  # Greeklish
+  - {task: ilspgreekhellaswag_greeklish_fixed,      form: A, shots: 10, batch: 4}  # Greeklish
+  - {task: ilspgreekwinogrande_greeklish_fixed,     form: A, shots: 5,  batch: 8}  # Greeklish
+  - {task: belebele_ell_Grek_greeklish_fixed,       form: A, shots: 5,  batch: 4}  # Greeklish
+  - {task: ilspgreektruthfulqa_mc2_greeklish_fixed, form: A, shots: 0,  batch: 8}  # Greeklish
+  - {task: xnli_el_greeklish_fixed,                 form: A, shots: 0,  batch: 8}  # Greeklish
+  - {task: multiblimp_ell_greeklish_fixed,          form: A, shots: 0,  batch: 8}  # Greeklish
+  - {task: xquad_el_greeklish_fixed,                form: C, shots: 0,  batch: 8, max_gen_toks: 512}  # Greeklish
+  - {task: ilspgreekflores_en_el_greeklish_fixed,   form: C, shots: 0,  batch: 8, max_gen_toks: 256}  # English -> Greeklish
+  - {task: ilspgreekflores_el_en_greeklish_fixed,   form: C, shots: 0,  batch: 8, max_gen_toks: 256}  # Greeklish -> English

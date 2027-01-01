@@ -55,6 +55,7 @@ the smoke test takes ten minutes or more, because the think-on line reasons at l
 | `greekeval/rescore_boxed.py` | scores finished `greekmmlu_gen_boxed` runs again with the task's current answer rule, from their samples; prints old and new, writes nothing into the runs |
 | `greekeval/status.py` | what is done and what is running, read off the filesystem and `/proc` |
 | `greekeval/failure_profile.py` | generation diagnostics over the logged samples (empty, wrong language, loops, truncation) |
+| `greekeval/merge_shards.py` | joins the shards of a line (`run_suite --shard K/N`) into one run of the whole task: checks that every shard is there with the same settings and exactly its own items (each item's stored document against the task's), then recomputes every score and its standard error from the per-item scores; writes MERGED.md next to the results |
 | `greekeval/truncation.py` | the truncation rate of every think-on run, per model and task: the share of answers whose reasoning ran into the cap. Report it with every think-on score |
 | `greekeval/judge/` | LLM judge: `prepare` (prompt sets), `generate` (collect answers), `judge` (score them) |
 | `greekeval/verify_model_dir.py` | checks a local model directory is complete before GPU hours are spent on it |
@@ -131,7 +132,7 @@ run whose folder already has results. The header of each file explains every fie
 |---|---|---|
 | `config/plan_base.yaml` | **everything a base model runs**: raw prompts only. Every multiple-choice task by log-likelihood (Greek, the English guards, Greeklish), and the generative tasks whose prompt tells a base model what to write: XQuAD, FLORES both ways, MGSM and GSM8K with 8 worked examples each, and the Greeklish XQuAD and FLORES. No letter writing, no instruction following, no free-form answers, no 0-shot reasoning. 39 lines | `--plan plan_base.yaml` |
 | `config/plan_instruct.yaml` | **everything an instruction- or chat-tuned model runs**: the same log-likelihood lines as the base plan (so the two kinds of model compare directly there), every generative task with the chat template and the think block closed (letter writing, the three IFEvals, Civics, FLORES, TruthfulQA, XQuAD, MGSM, MMLU-Pro, GSM8K 0-shot, the Greeklish XQuAD and FLORES), and eight of them again with the think block open. No raw-completion lines for generative tasks. 58 lines | `--plan plan_instruct.yaml` |
-| `config/plan_base_greek.yaml`, `config/plan_instruct_greek.yaml` | **the complete plans, Greek tasks only**: every line of `plan_base.yaml` (17 of 39) and `plan_instruct.yaml` (32 of 58) whose task is written in Greek, with the same settings. Left out: the English guards, the Greeklish versions and the FLORES translation tasks. In the instruct file the two MMLU-Pro lines are commented out, so 30 lines run | `--plan plan_base_greek.yaml`, `--plan plan_instruct_greek.yaml` |
+| `config/plan_base_greek.yaml`, `config/plan_instruct_greek.yaml` | **the complete plans, Greek only**: every line of `plan_base.yaml` (34 of 39) and `plan_instruct.yaml` (49 of 58) that is about Greek: the Greek tasks, their Greeklish versions and the FLORES translation to and from Greek and Greeklish, with the same settings. Left out: the English guards (lines marked `# English`). In the instruct file the two MMLU-Pro lines are commented out, so 47 lines run | `--plan plan_base_greek.yaml`, `--plan plan_instruct_greek.yaml` |
 | `config/plan_base_lite.yaml`, `config/plan_instruct_lite.yaml` | **the short versions** of the two complete plans: 18 and 28 of their lines, with the same settings, so a run made under a short plan counts under the complete one. The 18 lines of the base version (GreekMMLU at 0 and 5 shots, ILSP MMLU, ASEP, medical, ARC-Challenge, Belebele, INCLUDE, FLORES both ways, English MMLU and ARC-Challenge, and Greeklish for five of them) open the instruct version, which adds what only a chat model is given: GreekMMLU with the answer written out, the three IFEvals, MGSM, GSM8K, and three of them with the think block open (MMLU-Pro is in the file, commented out: it takes longer than the rest together) | `--plan plan_base_lite.yaml`, `--plan plan_instruct_lite.yaml` |
 | `config/plan.yaml` | **the default: a short selection** for a quick look at a chat model. Switched on as shipped: GreekMMLU 0-shot with the answer written out, think block closed and open; more lines are in the file, commented out | nothing: it is the default |
 
@@ -158,6 +159,7 @@ and the variant cannot overwrite the normal run: its settings differ, so its fol
 |---|---|---|
 | fits on one GPU | `--gpu N`: one card | 1x |
 | fits on one GPU, several free | `--dp 2`: a full copy on each of GPUs 0 and 1, the items split between them; one results file as usual | ~2x |
+| one line too long for one job (a 2-hour queue, say) | `--shard K/N` in N jobs: each runs the items i with i % N == K-1 into `<runs>/shards/`, then `merge_shards` joins them into the line's folder under `eval/`. 0-shot lines only | N jobs side by side |
 | does not fit on one GPU | `parallelize: true` in its registry entry: its layers are split across every visible GPU (restrict them with `CUDA_VISIBLE_DEVICES`); cannot be combined with `--dp` | ~1x: the cards work one after the other |
 
 In bf16 a model takes about 2 GB per billion parameters plus room for the batch: about 20B fits one 48 GB card,
@@ -183,6 +185,8 @@ python -m greekeval.add_model org/name --dry-run                        # only s
 python -m greekeval.run_suite --gpu 0 --models <key> --plan plan_instruct.yaml --tasks greekmmlu ilspgreekmgsm   # every line of these tasks in that plan
 python -m greekeval.run_suite --dp 2 --models <key> --tasks greekmmlu_gen_boxed__fs0__chat__think-off   # one line, over both GPUs
 python -m greekeval.run_suite --gpu 0 --models <key> --batch_size 16             # one batch size for every line
+python -m greekeval.run_suite --dp 4 --models <key> --plan <plan> --tasks <run name> --shard 2/4   # shard 2 of 4 of one 0-shot line, into runs/shards/
+python -m greekeval.merge_shards --models <key> --run <run name> --of 4 [--check]   # join the 4 shards into runs/eval/<key>/<run name>/ (checks every item first)
 python -m greekeval.run_suite --gpu 0 --models <key> --limit 1 --runs runs/smoke # smoke test: 1 item per task or subject, same layout under runs/smoke/ (refused into runs/)
 
 python -m greekeval.export_scores                                       # every score of every run -> reports/eval_results/all_scores.csv

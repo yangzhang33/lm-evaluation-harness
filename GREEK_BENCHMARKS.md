@@ -176,6 +176,9 @@ Rules:
    the same folder and limit: `run_suite --list --limit 1 --runs runs/smoke`, `status --runs runs/smoke --limit 1`,
    `collect --runs runs/smoke`, `export_scores --runs runs/smoke --out runs/smoke/all_scores.csv`.
    Expect a few items to score differently from a full run: bf16 ties flip with the batch composition.
+   A line cut into shards (`run_suite --shard K/N`, for a queue with a time limit) is not a smoke test: its shards
+   go to `runs/shards/` and count only once `merge_shards` has joined them into the line's folder, which then holds
+   one results file for every item of the task and a MERGED.md naming the shards. 0-shot lines only.
 5. **The name must be true.** The driver names the folder before the run and checks it against the results after.
    Results made with plain lm-eval, or filed under another layout, are put in place with
    `python -m greekeval.migrate_layout <folder> --dst runs/eval`, which names each run from its results file; `status`
