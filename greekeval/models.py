@@ -21,6 +21,14 @@ Fields of one model:
   parallelize        true = the model is too large for one GPU: split it across every visible GPU
   judge_max_new      new-token budget of the judge generator (default 1024)
   judge              false = the judge generator refuses this model
+  sampling           decode by sampling instead of greedily, on the generative lines only (log-likelihood lines do
+                     not generate). A map of lm-eval generation settings (temperature, top_p, top_k, ...) per kind of
+                     line: `raw` (raw completion), `think_off`, `think_off_reasoning` (the reasoning lines, form D;
+                     falls back to think_off), `think_on`. Merged into --gen_kwargs with do_sample=true. Give such an
+                     entry its own key (a second key for the same model), so its runs get their own folders
+  gen_cap            one generation cap for every generative line of the plan, instead of the plan's own (a model
+                     card's output length, say). The folder names carry it (cap<N>), so such runs never share a
+                     folder with the plan's; usually set together with `sampling`, on its own key
 Top level: `project_root`, where models/, runs/, data/ and reports/ live (default: the toolkit folder), and
 `judge_baseline`, the model key the pairwise judge rubric compares against.
 """

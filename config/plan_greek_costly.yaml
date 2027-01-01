@@ -1,0 +1,39 @@
+# The costly Greek lines that the other plans keep commented out: MMLU-Pro (think block closed and open) and
+# GreekMMLU boxed with the think block open. Each line here is, setting for setting, the commented-out line of
+# plan_instruct.yaml, so a run made with this plan lands in the same folder name and compares with the other models.
+# Run it with `--plan plan_greek_costly.yaml`, on its own or after one of the other plans.
+#
+# The driver decides per model what applies, from the model's registry entry (config/models.yaml):
+#   base model (no `turn_end`)          every line here is a chat line: nothing runs
+#   chat model without `think`          MMLU-Pro, think block closed
+#   chat model with `think`             all three lines
+# A base model whose tokenizer ships a chat template gets a `turn_end` from add_model: remove it from the entry, as
+# for every base model, or the chat lines run for it.
+#
+# Cost, measured for a 4B model on one H100 (Qwen3.5-4B, 2026-12-30):
+#   ilspgreekmmlupro, think off   12,032 items, 2.53 s each at batch 32: about 8.5 hours; 18% of the first 512
+#                                 answers reached the 2,048-token cap (they count as wrong; report the rate:
+#                                 python -m greekeval.truncation --all)
+#   ilspgreekmmlupro, think on    not measured; several times the think-off line
+#   greekmmlu_gen_boxed, think on 16,632 items, 14 to 18 s each for Qwen3.5-4B (about 65 to 80 hours), 1.5 s for
+#                                 Gemma 4 E4B-it (about 7 hours)
+# On a queue with a time limit: MMLU-Pro is one 0-shot task, so `run_suite --shard K/N` cuts it into N jobs and
+# `python -m greekeval.merge_shards --models <key> --run <run name> --of N` joins them. GreekMMLU boxed is a group of
+# 45 subjects and cannot be cut: it needs a queue that allows long jobs. The other models' think-on lines ran at
+# `--batch_size 32`.
+#
+#   task          one lm-eval task or group name
+#   form          B  multiple choice, the model writes the option letter; D  reasoning, scored on the final answer
+#   shots         few-shot exemplars (lm-eval --num_fewshot)
+#   batch         per-GPU batch size (--batch_size overrides it for every line)
+#   template      chat = the model's chat template
+#   think         on = the think block is left open (only for a model whose entry has `think`)
+#   max_gen_toks  generation cap; absent = the task's own (2,048 for MMLU-Pro)
+runs:
+  # ---- Think block closed. --------------------------------------------------------------------------------------
+  - {task: ilspgreekmmlupro,         form: D, shots: 0,  batch: 8, template: chat}  # Greek
+
+  # ---- Think block OPEN: the model reasons before it answers; lm-eval strips the reasoning before scoring. -------
+  # Report the truncation rate with every score of this block: python -m greekeval.truncation --runs <runs folder>
+  - {task: greekmmlu_gen_boxed,      form: B, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek
+  - {task: ilspgreekmmlupro,         form: D, shots: 0,  batch: 8, template: chat, think: on, max_gen_toks: 8192}  # Greek

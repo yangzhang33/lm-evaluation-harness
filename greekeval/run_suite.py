@@ -96,9 +96,34 @@ def main_port() -> str:
     return str(29500 + seed % 20000)
 
 
+def for_model(model: str, run: dict) -> dict:
+    """The plan line as this model runs it: the registry's `gen_cap` replaces the cap of a generative line."""
+    cap = MODELS[model].get("gen_cap")
+    if cap and run["form"] != "A":
+        return {**run, "max_gen_toks": int(cap), "cap": int(cap)}
+    return run
+
+
+def sampling_for(model: str, run: dict) -> dict:
+    """The registry's `sampling` settings for a generative line, with do_sample; {} for greedy decoding."""
+    s = MODELS[model].get("sampling")
+    if not s or run["form"] == "A":
+        return {}
+    if run["template"] != "chat":
+        key = "raw"
+    elif run["think"] == "on":
+        key = "think_on"
+    else:
+        key = "think_off_reasoning" if run["form"] == "D" and "think_off_reasoning" in s else "think_off"
+    if key not in s:
+        raise SystemExit(f"model {model}: its `sampling` has no `{key}` set, needed by {run['name']}")
+    return {**s[key], "do_sample": True}
+
+
 def build_cmd(model: str, run: dict, out_dir: str, gpu: int, limit: int | None, dp: int = 1,
               samples: dict | None = None) -> list[str]:
     m = MODELS[model]
+    samp = sampling_for(model, run)
     chat, think = run["template"] == "chat", run["think"] == "on"
     margs = {"pretrained": local_path(m["path"], m.get("revision")), "dtype": "bfloat16"}
     if m.get("revision"):
@@ -146,15 +171,15 @@ def build_cmd(model: str, run: dict, out_dir: str, gpu: int, limit: int | None, 
         gk: dict = {"until": [m["turn_end"]]}
         if run["max_gen_toks"]:
             gk["max_gen_toks"] = run["max_gen_toks"]
-        cmd += ["--gen_kwargs", json.dumps(gk)]
+        cmd += ["--gen_kwargs", json.dumps({**gk, **samp})]
         if run["shots"] > 0:
             # this fork auto-enables multi-turn few-shot with a chat template. A `suffix`-style template rejects
             # assistant messages without a `reasoning_content` field, which is what multi-turn few-shot builds, so
             # such a model gets the exemplars concatenated inside one user turn instead.
             cmd += ["--fewshot_as_multiturn", "false" if m.get("think") == "suffix" else "true"]
-    elif run["max_gen_toks"]:
-        # raw completion keeps the task's own `until`; lm-eval merges the cap into it
-        cmd += ["--gen_kwargs", json.dumps({"max_gen_toks": run["max_gen_toks"]})]
+    elif run["max_gen_toks"] or samp:
+        # raw completion keeps the task's own `until`; lm-eval merges the cap (and any sampling) into it
+        cmd += ["--gen_kwargs", json.dumps({**({"max_gen_toks": run["max_gen_toks"]} if run["max_gen_toks"] else {}), **samp})]
     if limit:
         cmd += ["--limit", str(limit)]
     if samples:
@@ -305,6 +330,7 @@ def main() -> None:
     failed = []
     for m in args.models:
         for r in plan:
+            r = for_model(m, r)
             name = run_name(r["task"], r["shots"], r["template"], r["think"], r["cap"], args.limit)
             out_dir = os.path.join(runs_root, "eval", m, name)
             samples = None
